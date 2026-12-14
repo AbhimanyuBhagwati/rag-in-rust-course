@@ -1,0 +1,576 @@
+1
+00:00:00,600 --> 00:00:04,326
+Project two. People write, my basement filled with water.
+
+2
+00:00:04,326 --> 00:00:07,922
+The policy says, direct physical loss by or from flood.
+
+3
+00:00:07,922 --> 00:00:09,687
+Search has to connect them.
+
+4
+00:00:10,068 --> 00:00:12,762
+Today we train a tiny model from scratch,
+
+5
+00:00:12,762 --> 00:00:15,326
+by hand, with no framework. One matrix,
+
+6
+00:00:15,326 --> 00:00:17,364
+about four seconds of training.
+
+7
+00:00:17,744 --> 00:00:19,842
+If you follow this lesson to the end,
+
+8
+00:00:19,842 --> 00:00:22,394
+you understand how all neural networks learn.
+
+9
+00:00:23,800 --> 00:00:26,436
+First, is there really a problem? Measure it,
+
+10
+00:00:26,436 --> 00:00:27,960
+and change only one thing.
+
+11
+00:00:28,340 --> 00:00:32,579
+For each policy clause, a language model invented one situation,
+
+12
+00:00:32,579 --> 00:00:35,693
+and wrote it twice. Once in the policy's words,
+
+13
+00:00:35,693 --> 00:00:38,011
+once in everyday words. Same event,
+
+14
+00:00:38,011 --> 00:00:40,926
+same right answer. Only the wording differs.
+
+15
+00:00:41,306 --> 00:00:46,170
+With policy words, keyword search finds the right clause in the top five
+
+16
+00:00:46,170 --> 00:00:49,413
+89 percent of the time. With everyday words, 49.
+
+17
+00:00:49,793 --> 00:00:52,425
+Our embedding model falls from 90 to 59.
+
+18
+00:00:52,425 --> 00:00:55,980
+It handles wording better, but it still loses a third.
+
+19
+00:00:56,360 --> 00:00:58,481
+This paired design is worth copying.
+
+20
+00:00:58,481 --> 00:01:02,077
+Because only one thing changed, we know what caused the drop.
+
+21
+00:01:03,466 --> 00:01:07,103
+Back to the sphere. The orange point is the customer's message.
+
+22
+00:01:07,103 --> 00:01:11,722
+The green one is the right clause. The message landed in the wrong neighborhood.
+
+23
+00:01:12,102 --> 00:01:15,347
+We could retrain the whole model, and move every point.
+
+24
+00:01:15,347 --> 00:01:18,296
+Or, we leave the million documents where they are,
+
+25
+00:01:18,296 --> 00:01:19,889
+and move only the question.
+
+26
+00:01:20,269 --> 00:01:24,734
+Watch. We learn one rule that shifts each message toward the place where
+
+27
+00:01:24,734 --> 00:01:28,454
+its clause lives. The same rule must work for every message,
+
+28
+00:01:28,454 --> 00:01:30,253
+even those it has never seen.
+
+29
+00:01:31,666 --> 00:01:35,677
+What rule? The simplest one that can rotate and stretch. A matrix.
+
+30
+00:01:36,057 --> 00:01:39,259
+Take the question vector q. Multiply it with W.
+
+31
+00:01:39,259 --> 00:01:42,734
+Add the result to q. Then scale back to length one.
+
+32
+00:01:43,114 --> 00:01:49,929
+W has 384 rows and 384 columns. 147,456 numbers,
+
+33
+00:01:49,929 --> 00:01:55,893
+576 kilobytes. Smaller than a phone photo.
+
+34
+00:01:56,273 --> 00:01:58,755
+Why add q, instead of only W times q?
+
+35
+00:01:58,755 --> 00:02:03,317
+Because W starts at zero. Then an untrained adapter changes nothing.
+
+36
+00:02:03,317 --> 00:02:08,214
+We begin with a working search, and can only drift away from it as far as
+
+37
+00:02:08,214 --> 00:02:13,446
+the data pushes. It's the same trick as the residual connection in lesson one.
+
+38
+00:02:13,826 --> 00:02:18,190
+Applying it costs 8 microseconds. Embedding the question costs 5
+
+39
+00:02:18,190 --> 00:02:20,440
+milliseconds. So the fix is free.
+
+40
+00:02:21,833 --> 00:02:25,969
+Now, what does good mean? We need one number that says how bad the matrix
+
+41
+00:02:25,969 --> 00:02:27,102
+is. That's the loss.
+
+42
+00:02:27,482 --> 00:02:31,627
+You know this formula. It's the contrastive loss from lesson three.
+
+43
+00:02:31,627 --> 00:02:34,473
+Score the moved question against every clause.
+
+44
+00:02:34,473 --> 00:02:38,000
+Softmax. The right clause should get all the probability.
+
+45
+00:02:38,380 --> 00:02:42,527
+Two details. We compare with all 3,749 clauses at once,
+
+46
+00:02:42,527 --> 00:02:45,996
+not with a small batch. The vectors are fixed,
+
+47
+00:02:45,996 --> 00:02:50,220
+so it's cheap. And every wrong clause teaches something.
+
+48
+00:02:50,600 --> 00:02:53,432
+And sometimes several clauses say the same thing,
+
+49
+00:02:53,432 --> 00:02:56,264
+in different policies. They're all right answers,
+
+50
+00:02:56,264 --> 00:02:58,344
+so they share the credit. Otherwise,
+
+51
+00:02:58,344 --> 00:03:00,541
+we'd punish the model for being right.
+
+52
+00:03:01,933 --> 00:03:04,604
+Now the step most people skip. The gradient.
+
+53
+00:03:04,604 --> 00:03:08,248
+It says, in which direction should u move to lower the loss?
+
+54
+00:03:08,628 --> 00:03:12,480
+Work it out, and it's beautiful. It's the average of all clauses,
+
+55
+00:03:12,480 --> 00:03:15,326
+weighted by how much the model believes in them.
+
+56
+00:03:15,326 --> 00:03:17,460
+Minus the average of the right ones.
+
+57
+00:03:17,840 --> 00:03:19,917
+So moving against the gradient means,
+
+58
+00:03:19,917 --> 00:03:22,163
+step away from what you wrongly believe,
+
+59
+00:03:22,163 --> 00:03:23,792
+and step toward what's right.
+
+60
+00:03:24,172 --> 00:03:28,063
+If the model already gives all its belief to the right clause,
+
+61
+00:03:28,063 --> 00:03:30,763
+both terms are equal. The gradient is zero.
+
+62
+00:03:30,763 --> 00:03:35,094
+Nothing to learn. That's why this loss focuses on mistakes by itself.
+
+63
+00:03:35,474 --> 00:03:39,054
+So this is the gradient of softmax with cross-entropy.
+
+64
+00:03:39,054 --> 00:03:44,093
+Prediction minus truth. The same formula trains the largest language models.
+
+65
+00:03:45,500 --> 00:03:48,536
+Here's that math in Rust, for one training message.
+
+66
+00:03:48,536 --> 00:03:50,918
+Move the question. Divide by its length.
+
+67
+00:03:51,298 --> 00:03:53,764
+Score every clause, divided by tau.
+
+68
+00:03:53,764 --> 00:03:57,288
+Subtract the largest score before the exponential.
+
+69
+00:03:57,288 --> 00:03:59,895
+Without that, e to the 300 overflows.
+
+70
+00:03:59,895 --> 00:04:03,911
+It changes nothing in the result. That's a classic trick,
+
+71
+00:04:03,911 --> 00:04:05,250
+called log sum exp.
+
+72
+00:04:05,630 --> 00:04:09,150
+The first term: every clause, times how much we believe in it.
+
+73
+00:04:09,530 --> 00:04:11,578
+The second: subtract the right ones.
+
+74
+00:04:11,958 --> 00:04:14,214
+And this last part is about the sphere.
+
+75
+00:04:14,214 --> 00:04:18,377
+The vector must keep its length, so remove the part of the gradient that
+
+76
+00:04:18,377 --> 00:04:21,558
+points outward. Only the part along the surface counts.
+
+77
+00:04:22,966 --> 00:04:25,348
+Knowing the direction, take a small step.
+
+78
+00:04:25,348 --> 00:04:27,382
+And again. That's gradient descent.
+
+79
+00:04:27,762 --> 00:04:33,509
+Picture the loss as a landscape. Every point is one setting of the matrix.
+
+80
+00:04:33,509 --> 00:04:37,003
+Two dimensions here, 147 thousand in reality.
+
+81
+00:04:37,003 --> 00:04:39,410
+The ball sits at W equals zero.
+
+82
+00:04:39,790 --> 00:04:42,984
+The gradient points uphill, so we go the other way.
+
+83
+00:04:42,984 --> 00:04:45,176
+Steep slope, big step. Flat ground,
+
+84
+00:04:45,176 --> 00:04:47,556
+small step. Until we rest in a valley.
+
+85
+00:04:47,936 --> 00:04:50,323
+The step size is called the learning rate.
+
+86
+00:04:50,323 --> 00:04:52,767
+Too small, and it takes forever. Too large,
+
+87
+00:04:52,767 --> 00:04:55,722
+and you jump over the valley, and the loss explodes.
+
+88
+00:04:57,133 --> 00:04:59,328
+We use a better version, called Adam.
+
+89
+00:04:59,328 --> 00:05:04,194
+Nearly everyone does. It keeps two running averages for each number in the matrix.
+
+90
+00:05:04,574 --> 00:05:07,943
+The first is the average gradient. It gives momentum,
+
+91
+00:05:07,943 --> 00:05:10,676
+so the noise of single batches cancels out.
+
+92
+00:05:11,056 --> 00:05:13,717
+The second is the average squared gradient.
+
+93
+00:05:13,717 --> 00:05:17,306
+Dividing by its root gives every number its own step size.
+
+94
+00:05:17,686 --> 00:05:20,506
+In the early steps both averages are too small,
+
+95
+00:05:20,506 --> 00:05:24,406
+because they start at zero. Those two divisions correct for that.
+
+96
+00:05:24,786 --> 00:05:29,057
+The extra term with decay pulls every weight a little toward zero.
+
+97
+00:05:29,057 --> 00:05:31,451
+Remember, zero means, change nothing.
+
+98
+00:05:31,451 --> 00:05:34,557
+So the matrix only moves where the data insists.
+
+99
+00:05:34,937 --> 00:05:39,332
+Four lines. That's the optimizer behind most of the models you've heard of.
+
+100
+00:05:40,733 --> 00:05:45,455
+Here's a good worry. The matrix has 147 thousand numbers.
+
+101
+00:05:45,455 --> 00:05:50,674
+We have 1,260 training messages. It could simply memorize them.
+
+102
+00:05:51,054 --> 00:05:54,217
+Three things hold it back. It starts at zero.
+
+103
+00:05:54,217 --> 00:05:56,677
+Weight decay pulls it back to zero.
+
+104
+00:05:56,677 --> 00:05:59,347
+And early stopping: after every round,
+
+105
+00:05:59,347 --> 00:06:01,807
+we test on 141 separate situations,
+
+106
+00:06:01,807 --> 00:06:04,900
+and keep the best version, not the last one.
+
+107
+00:06:05,280 --> 00:06:09,762
+And look at the learning curve. With just 25 situations,
+
+108
+00:06:09,762 --> 00:06:12,644
+recall goes from 59 to 63. With 100,
+
+109
+00:06:12,644 --> 00:06:16,647
+to 69. With all 630, to 75. And it's still rising.
+
+110
+00:06:16,647 --> 00:06:19,849
+So the advice is, collect more examples,
+
+111
+00:06:19,849 --> 00:06:22,410
+before you build a bigger model.
+
+112
+00:06:23,800 --> 00:06:28,199
+What else could we do? Fine-tuning the whole model is the strongest tool.
+
+113
+00:06:28,199 --> 00:06:30,550
+But then every document vector changes,
+
+114
+00:06:30,550 --> 00:06:32,418
+and you must rebuild the index.
+
+115
+00:06:32,798 --> 00:06:36,615
+Asking a language model to rewrite each question is popular.
+
+116
+00:06:36,615 --> 00:06:40,495
+We tested it. Plus one point, and the interval includes zero.
+
+117
+00:06:40,495 --> 00:06:43,230
+And it takes a model call for every search.
+
+118
+00:06:43,610 --> 00:06:46,618
+Synonym lists work until someone uses a new word.
+
+119
+00:06:46,998 --> 00:06:49,766
+The matrix is limited. It's one linear rule.
+
+120
+00:06:49,766 --> 00:06:53,164
+But it trains in seconds, and the index never changes.
+
+121
+00:06:53,544 --> 00:06:57,256
+So I tried the cheap thing first. It gave 16.5 points,
+
+122
+00:06:57,256 --> 00:07:01,313
+with an interval from 12 to 21. If that hadn't been enough,
+
+123
+00:07:01,313 --> 00:07:03,101
+fine-tuning would be next.
+
+124
+00:07:04,500 --> 00:07:07,358
+Check yourself. Why train only the question side?
+
+125
+00:07:11,238 --> 00:07:13,636
+Because the document vectors stay valid.
+
+126
+00:07:13,636 --> 00:07:16,934
+Nothing is embedded again, and the index isn't rebuilt.
+
+127
+00:07:17,314 --> 00:07:20,419
+That also makes it easy to run. It's a small file.
+
+128
+00:07:20,419 --> 00:07:24,269
+You can ship it, roll it back, or even train one per customer.
+
+129
+00:07:24,649 --> 00:07:29,092
+Then name the limit. If the model puts two different documents on the same
+
+130
+00:07:29,092 --> 00:07:32,094
+spot, no change to the question can separate them.
+
+131
+00:07:32,094 --> 00:07:33,716
+Then you need to fine-tune.
+
+132
+00:07:35,100 --> 00:07:38,321
+Check yourself. What does the temperature τ do in this loss?
+
+133
+00:07:42,201 --> 00:07:44,762
+It divides the scores before the softmax.
+
+134
+00:07:44,762 --> 00:07:46,574
+A small value makes it sharp.
+
+135
+00:07:46,954 --> 00:07:50,724
+Then the gradient comes mostly from the few wrong answers that are
+
+136
+00:07:50,724 --> 00:07:54,037
+closest. Those are the hard ones, and they teach the most.
+
+137
+00:07:54,417 --> 00:07:57,051
+Too small, and training gets noisy,
+
+138
+00:07:57,051 --> 00:07:59,686
+and chases wrong labels. Too large,
+
+139
+00:07:59,686 --> 00:08:03,676
+and every wrong answer counts the same. We used 0.03.
+
+140
+00:08:05,066 --> 00:08:07,625
+That's all of deep learning in one breath.
+
+141
+00:08:07,625 --> 00:08:11,707
+The loss says how wrong you are. The gradient says which way to go.
+
+142
+00:08:11,707 --> 00:08:13,109
+Repeat, in small steps.
+
+143
+00:08:13,489 --> 00:08:15,866
+Next, we ask if we fooled ourselves.
+
+144
+00:08:15,866 --> 00:08:18,310
+And we make vectors 32 times smaller.
+

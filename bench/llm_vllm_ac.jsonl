@@ -1,0 +1,2 @@
+{"avg_prompt_tokens":889.875,"concurrency":1,"output_tok_s":41.63044993015688,"p50_ms":1541.5179585,"p95_ms":1555.3367125,"prompt_tok_s":578.8421348687242,"req_per_s":0.6504757801587012,"requests":8,"seconds":12.298690042,"server":"vllm"}
+{"avg_prompt_tokens":886.34375,"concurrency":16,"output_tok_s":69.68769457972736,"p50_ms":14644.298875,"p95_ms":22461.62931265,"prompt_tok_s":965.1133209789097,"req_per_s":1.08887022780824,"requests":32,"seconds":29.38825875,"server":"vllm"}

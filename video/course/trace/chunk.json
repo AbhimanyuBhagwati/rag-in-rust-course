@@ -1,0 +1,346 @@
+{
+  "bound160": [
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\niPhone | $209,586 | $201,183 | $200,583\nMac | 33,708 | 29,984 | 29,357\niPad | 28,023 | 26,694 | 28,300",
+      "tokens": 153
+    },
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\nWearables, Home and Accessories | 35,686 | 37,005 | 39,845",
+      "tokens": 109
+    },
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\nServices (1) | 109,158 | 96,169 | 85,200\n(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.",
+      "tokens": 139
+    },
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\nTotal net sales | $416,161 | $391,035 | $383,285\nPortion of total net sales that was included in deferred revenue as of the beginning of the period | $8,229 | $7,728 | $8,169",
+      "tokens": 155
+    }
+  ],
+  "bound256": [
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\niPhone | $209,586 | $201,183 | $200,583\nMac | 33,708 | 29,984 | 29,357\niPad | 28,023 | 26,694 | 28,300\nWearables, Home and Accessories | 35,686 | 37,005 | 39,845\nServices (1) | 109,158 | 96,169 | 85,200\n(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.",
+      "tokens": 239
+    },
+    {
+      "text": "Item 8. Financial Statements and Supplementary Data\nNote 2 – Revenue\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n| 2025 | 2024 | 2023\nTotal net sales | $416,161 | $391,035 | $383,285\nPortion of total net sales that was included in deferred revenue as of the beginning of the period | $8,229 | $7,728 | $8,169",
+      "tokens": 155
+    }
+  ],
+  "fact": {
+    "cell": [
+      414,
+      1,
+      3,
+      4
+    ],
+    "ctx": "c-45",
+    "dims": [
+      [
+        "srt:ProductOrServiceAxis",
+        "aapl:IPhoneMember"
+      ]
+    ],
+    "end": "2025-09-27",
+    "name": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "raw": "209,586",
+    "scale": 6,
+    "start": "2024-09-29",
+    "unit": "usd",
+    "value": 209586000000.0
+  },
+  "facts": 967,
+  "file": "data/sec/AAPL.htm",
+  "fixed160": [
+    {
+      "text": "of the product. For third-party applications sold through the App Store, the Company does not obtain control of the product before transferring it to the customer. Therefore, the Company accounts for all third-party application–related sales on a net basis by recognizing in Services net sales only the commission it retains.\n\nThe following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):\n\n| 2025 | 2024 | 2023\niPhone | $209,586 |",
+      "tokens": 153
+    },
+    {
+      "text": "2024 | 2023\niPhone | $209,586 | $201,183 | $200,583\nMac | 33,708 | 29,984 | 29,357\niPad | 28,023 | 26,694 | 28,300\nWearables, Home and Accessories | 35,686 | 37,005 | 39,845\nServices (1) | 109,158 | 96,169 | 85,200\nTotal net sales | $416,161 | $391,035 |",
+      "tokens": 158
+    },
+    {
+      "text": "sales | $416,161 | $391,035 | $383,285\nPortion of total net sales that was included in deferred revenue as of the beginning of the period | $8,229 | $7,728 | $8,169\n\n(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.\n\nThe Company’s proportion of net sales by disaggregated revenue source was generally consistent for each reportable segment in Note 13, “Segment Information and Geographic Data” for 2025, 2024 and",
+      "tokens": 157
+    }
+  ],
+  "html_bytes": 1520209,
+  "kinds": {
+    "heading": 179,
+    "note": 17,
+    "paragraph": 384,
+    "table": 54
+  },
+  "lead": [
+    "The following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):"
+  ],
+  "needs": {
+    "label": [
+      "iPhone"
+    ],
+    "notes": [],
+    "period": [
+      "2025"
+    ],
+    "title": [],
+    "unit": [
+      "The following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):"
+    ]
+  },
+  "notes": [
+    [
+      "1",
+      "(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products."
+    ]
+  ],
+  "parse_ms": 10.013959,
+  "recursive256": [
+    {
+      "text": "| 2025 | 2024 | 2023\niPhone | $209,586 | $201,183 | $200,583\nMac | 33,708 | 29,984 | 29,357\niPad | 28,023 | 26,694 | 28,300\nWearables, Home and Accessories | 35,686 | 37,005 | 39,845\nServices (1) | 109,158 | 96,169 | 85,200\nTotal net sales | $416,161 | $391,035 | $383,285\nPortion of total net sales that was included in deferred revenue as of the beginning of the period | $8,229 | $7,728 | $8,169\n\n(1)Services net sales include amortization of the deferred value of services bundled in the sales price of certain products.",
+      "tokens": 247
+    }
+  ],
+  "row_html": "<tr><td colspan=\"3\" style=\"padding:2px 1pt;text-align:left;vertical-align:bottom\"><div><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\">iPhone</span></div></td><td style=\"border-top:1pt solid #000000;padding:2px 0 2px 1pt;text-align:left;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\">$</span></td><td style=\"border-top:1pt solid #000000;padding:2px 0;text-align:right;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\"><ix:nonFraction unitRef=\"usd\" contextRef=\"c-45\" decimals=\"-6\" name=\"us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax\" format=\"ixt:num-dot-decimal\" scale=\"6\" id=\"f-377\">209,586</ix:nonFraction>&#160;</span></td><td style=\"border-top:1pt solid #000000;padding:2px 1pt 2px 0;text-align:right;vertical-align:bottom\"/><td colspan=\"3\" style=\"padding:0 1pt\"/><td style=\"border-top:1pt solid #000000;padding:2px 0 2px 1pt;text-align:left;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\">$</span></td><td style=\"border-top:1pt solid #000000;padding:2px 0;text-align:right;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\"><ix:nonFraction unitRef=\"usd\" contextRef=\"c-46\" decimals=\"-6\" name=\"us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax\" format=\"ixt:num-dot-decimal\" scale=\"6\" id=\"f-378\">201,183</ix:nonFraction>&#160;</span></td><td style=\"border-top:1pt solid #000000;padding:2px 1pt 2px 0;text-align:right;vertical-align:bottom\"/><td colspan=\"3\" style=\"padding:0 1pt\"/><td style=\"border-top:1pt solid #000000;padding:2px 0 2px 1pt;text-align:left;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\">$</span></td><td style=\"border-top:1pt solid #000000;padding:2px 0;text-align:right;vertical-align:bottom\"><span style=\"color:#000000;font-family:'Helvetica',sans-serif;font-size:9pt;font-weight:400;line-height:110%\"><ix:nonFraction unitRef=\"usd\" contextRef=\"c-47\" decimals=\"-6\" name=\"us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax\" format=\"ixt:num-dot-decimal\" scale=\"6\" id=\"f-379\">200,583</ix:nonFraction>&#160;</span></td><td style=\"border-top:1pt solid #000000;padding:2px 1pt 2px 0;text-align:right;vertical-align:bottom\"/></tr>",
+  "rows": [
+    {
+      "cells": [
+        [
+          3,
+          5,
+          "2025",
+          []
+        ],
+        [
+          9,
+          11,
+          "2024",
+          []
+        ],
+        [
+          15,
+          17,
+          "2023",
+          []
+        ]
+      ],
+      "kind": "Header",
+      "tokens": 15
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "iPhone",
+          []
+        ],
+        [
+          3,
+          4,
+          "$209,586",
+          []
+        ],
+        [
+          9,
+          10,
+          "$201,183",
+          []
+        ],
+        [
+          15,
+          16,
+          "$200,583",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 28
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "Mac",
+          []
+        ],
+        [
+          3,
+          4,
+          "33,708",
+          []
+        ],
+        [
+          9,
+          10,
+          "29,984",
+          []
+        ],
+        [
+          15,
+          16,
+          "29,357",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 22
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "iPad",
+          []
+        ],
+        [
+          3,
+          4,
+          "28,023",
+          []
+        ],
+        [
+          9,
+          10,
+          "26,694",
+          []
+        ],
+        [
+          15,
+          16,
+          "28,300",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 22
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "Wearables, Home and Accessories",
+          []
+        ],
+        [
+          3,
+          4,
+          "35,686",
+          []
+        ],
+        [
+          9,
+          10,
+          "37,005",
+          []
+        ],
+        [
+          15,
+          16,
+          "39,845",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 28
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "Services (1)",
+          [
+            "1"
+          ]
+        ],
+        [
+          3,
+          4,
+          "109,158",
+          []
+        ],
+        [
+          9,
+          10,
+          "96,169",
+          []
+        ],
+        [
+          15,
+          16,
+          "85,200",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 27
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "Total net sales",
+          []
+        ],
+        [
+          3,
+          4,
+          "$416,161",
+          []
+        ],
+        [
+          9,
+          10,
+          "$391,035",
+          []
+        ],
+        [
+          15,
+          16,
+          "$383,285",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 30
+    },
+    {
+      "cells": [
+        [
+          0,
+          2,
+          "Portion of total net sales that was included in deferred revenue as of the beginning of the period",
+          []
+        ],
+        [
+          3,
+          4,
+          "$8,229",
+          []
+        ],
+        [
+          9,
+          10,
+          "$7,728",
+          []
+        ],
+        [
+          15,
+          16,
+          "$8,169",
+          []
+        ]
+      ],
+      "kind": "Data",
+      "tokens": 44
+    }
+  ],
+  "tags": 25434,
+  "text_bytes": 209322,
+  "unit": "The following table shows disaggregated net sales, as well as the portion of total net sales that was previously deferred, for 2025, 2024 and 2023 (in millions):"
+}

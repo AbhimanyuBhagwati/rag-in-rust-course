@@ -1,0 +1,516 @@
+1
+00:00:00,600 --> 00:00:02,947
+Search by meaning rests on one idea.
+
+2
+00:00:02,947 --> 00:00:07,576
+Turn each text into a point, so that similar texts land close together.
+
+3
+00:00:07,955 --> 00:00:11,528
+We'll see how the point is made, how the model learns to place it,
+
+4
+00:00:11,528 --> 00:00:12,990
+and how to compute it fast.
+
+5
+00:00:13,370 --> 00:00:15,942
+You'll also meet a real bug from this project,
+
+6
+00:00:15,942 --> 00:00:17,061
+and what it teaches.
+
+7
+00:00:18,466 --> 00:00:22,374
+An embedding model is an encoder with one extra step.
+
+8
+00:00:22,374 --> 00:00:26,945
+It turns a text of any length into one vector of fixed length.
+
+9
+00:00:26,945 --> 00:00:28,493
+Ours has 384 numbers.
+
+10
+00:00:28,873 --> 00:00:31,136
+Here are the first eight numbers for,
+
+11
+00:00:31,136 --> 00:00:34,988
+my basement filled with water. No single number means anything.
+
+12
+00:00:34,988 --> 00:00:37,129
+Only the direction as a whole does.
+
+13
+00:00:37,509 --> 00:00:39,564
+Where does the one vector come from?
+
+14
+00:00:39,564 --> 00:00:41,676
+The encoder gives a vector per token.
+
+15
+00:00:41,676 --> 00:00:44,131
+We need one for the whole text, so we pool.
+
+16
+00:00:44,131 --> 00:00:45,616
+There are two common ways.
+
+17
+00:00:45,996 --> 00:00:48,452
+Mean pooling averages all the tokens.
+
+18
+00:00:48,452 --> 00:00:52,038
+CLS pooling takes the vector of a special first token.
+
+19
+00:00:52,038 --> 00:00:54,628
+Use the one the model was trained with.
+
+20
+00:00:54,628 --> 00:00:57,484
+If you pick the wrong one, nothing crashes.
+
+21
+00:00:57,484 --> 00:00:59,542
+Search just gets quietly worse.
+
+22
+00:00:59,922 --> 00:01:03,464
+Last, divide by the length, so every vector has length one.
+
+23
+00:01:04,866 --> 00:01:08,033
+Now geometry. Every vector has length one,
+
+24
+00:01:08,033 --> 00:01:10,824
+so every text is a point on a sphere.
+
+25
+00:01:10,824 --> 00:01:14,594
+I can draw three dimensions. The real one has 384.
+
+26
+00:01:14,974 --> 00:01:17,497
+This orange arrow is what a customer wrote:
+
+27
+00:01:17,497 --> 00:01:20,606
+my basement filled with water when the river came up.
+
+28
+00:01:20,986 --> 00:01:23,165
+The green arrow is a policy clause:
+
+29
+00:01:23,165 --> 00:01:25,530
+direct physical loss by or from flood.
+
+30
+00:01:25,910 --> 00:01:27,979
+The blue arrow is a clause about hail.
+
+31
+00:01:28,359 --> 00:01:31,128
+Similarity is the angle between two arrows.
+
+32
+00:01:31,128 --> 00:01:33,446
+A small angle means similar meaning.
+
+33
+00:01:33,446 --> 00:01:35,378
+We measure it with the cosine.
+
+34
+00:01:36,766 --> 00:01:40,336
+The cosine is the dot product, divided by both lengths.
+
+35
+00:01:40,336 --> 00:01:44,165
+Our lengths are one. So the cosine is just the dot product.
+
+36
+00:01:44,165 --> 00:01:47,475
+Multiply the numbers pair by pair, and add them up.
+
+37
+00:01:47,855 --> 00:01:52,399
+That's why we normalize first. Comparing two texts becomes 384
+
+38
+00:01:52,399 --> 00:01:56,282
+multiplications and additions. A computer loves that.
+
+39
+00:01:56,662 --> 00:02:02,946
+Here are real scores. Water in the basement against the flood clause,
+
+40
+00:02:02,946 --> 00:02:09,868
+0.67. Against hail, 0.51. Against a sentence about a quarterly report, 0.47.
+
+41
+00:02:10,247 --> 00:02:13,389
+The order is right. But look at the last one.
+
+42
+00:02:13,389 --> 00:02:16,601
+The texts are unrelated, and still score 0.47.
+
+43
+00:02:16,601 --> 00:02:19,533
+So don't write, if the score is above 0.5,
+
+44
+00:02:19,533 --> 00:02:22,815
+it's relevant. The number has no fixed meaning.
+
+45
+00:02:22,815 --> 00:02:26,166
+It differs from model to model. Trust the order,
+
+46
+00:02:26,166 --> 00:02:27,144
+not the value.
+
+47
+00:02:28,533 --> 00:02:32,657
+How does a model learn to put flood and basement water close together?
+
+48
+00:02:32,657 --> 00:02:35,957
+With pairs. A question, and the passage that answers it.
+
+49
+00:02:36,337 --> 00:02:38,879
+Take a batch of pairs. For each question,
+
+50
+00:02:38,879 --> 00:02:41,110
+its own passage is the right answer,
+
+51
+00:02:41,110 --> 00:02:43,776
+and everyone else's passage is a wrong one.
+
+52
+00:02:43,776 --> 00:02:46,875
+Those are called in-batch negatives. They're free.
+
+53
+00:02:47,255 --> 00:02:50,155
+Then use the same softmax you saw in lesson one.
+
+54
+00:02:50,155 --> 00:02:54,082
+The score of the right passage should win against all the others.
+
+55
+00:02:54,462 --> 00:02:57,599
+The letter tau is a temperature. It's small,
+
+56
+00:02:57,599 --> 00:03:02,590
+like 0.03, so the loss cares most about wrong answers that come close.
+
+57
+00:03:02,970 --> 00:03:06,444
+This loss is called InfoNCE, or contrastive loss.
+
+58
+00:03:06,444 --> 00:03:11,194
+Write it down. In lesson eight, we train with exactly this formula,
+
+59
+00:03:11,194 --> 00:03:12,399
+by hand, in Rust.
+
+60
+00:03:13,799 --> 00:03:16,753
+There are two ways to compare a question with a document,
+
+61
+00:03:16,753 --> 00:03:19,602
+and the difference decides how a whole system is built.
+
+62
+00:03:19,982 --> 00:03:22,455
+A bi-encoder embeds each text alone.
+
+63
+00:03:22,455 --> 00:03:25,408
+Documents are embedded once, ahead of time.
+
+64
+00:03:25,408 --> 00:03:28,361
+At question time, you embed one short text,
+
+65
+00:03:28,361 --> 00:03:31,246
+and compare points. It scales to millions.
+
+66
+00:03:31,626 --> 00:03:35,329
+A cross-encoder reads the question and the document together.
+
+67
+00:03:35,329 --> 00:03:38,728
+Every word of one can attend to every word of the other.
+
+68
+00:03:38,728 --> 00:03:42,128
+It's usually more accurate, but nothing can be prepared.
+
+69
+00:03:42,128 --> 00:03:44,191
+Every pair costs a full model run.
+
+70
+00:03:44,571 --> 00:03:48,904
+So use them in two stages. The bi-encoder finds 50 candidates.
+
+71
+00:03:48,904 --> 00:03:51,629
+The cross-encoder, or a language model,
+
+72
+00:03:51,629 --> 00:03:54,214
+sorts those 50. That's lesson twelve.
+
+73
+00:03:55,599 --> 00:04:00,072
+Now let's make it fast. A graphics chip works on a rectangle of tokens.
+
+74
+00:04:00,072 --> 00:04:02,592
+If a short text sits next to a long one,
+
+75
+00:04:02,592 --> 00:04:05,112
+the short one is filled up with padding.
+
+76
+00:04:05,112 --> 00:04:06,309
+That's wasted work.
+
+77
+00:04:06,689 --> 00:04:10,896
+So sort the texts by length first, and put similar lengths together.
+
+78
+00:04:10,896 --> 00:04:14,731
+Our code does that, and it fills each batch by a token budget,
+
+79
+00:04:14,731 --> 00:04:16,587
+not by a fixed count of texts.
+
+80
+00:04:16,967 --> 00:04:20,883
+One more detail. When every text in a batch has the same length,
+
+81
+00:04:20,883 --> 00:04:23,698
+there's no padding, so we pass no mask at all.
+
+82
+00:04:23,698 --> 00:04:25,778
+The chip then takes a faster path.
+
+83
+00:04:26,158 --> 00:04:29,797
+After computing, results go back to their original places.
+
+84
+00:04:29,797 --> 00:04:33,562
+Forget that step, and every text gets someone else's vector.
+
+85
+00:04:33,562 --> 00:04:36,825
+The search would look random, with no error message.
+
+86
+00:04:38,233 --> 00:04:41,117
+Here's the bug I promised. To save memory,
+
+87
+00:04:41,117 --> 00:04:43,520
+we run the model in half precision,
+
+88
+00:04:43,520 --> 00:04:47,022
+16 bits. And every output became NaN. Not a number.
+
+89
+00:04:47,402 --> 00:04:51,027
+Remember the mask, the big negative number on padding?
+
+90
+00:04:51,027 --> 00:04:53,981
+The library used the smallest 32-bit number.
+
+91
+00:04:53,981 --> 00:04:57,338
+Converted to 16 bits, that's too big to represent,
+
+92
+00:04:57,338 --> 00:04:59,285
+so it becomes minus infinity.
+
+93
+00:04:59,665 --> 00:05:04,034
+Then the code multiplied the mask by zero for the real tokens.
+
+94
+00:05:04,034 --> 00:05:06,500
+And zero times infinity isn't zero.
+
+95
+00:05:06,500 --> 00:05:10,517
+It's NaN. One NaN enters a sum, and the whole sum is NaN.
+
+96
+00:05:10,517 --> 00:05:12,913
+Layer by layer, it ate everything.
+
+97
+00:05:13,293 --> 00:05:16,189
+The fix is tiny. Use minus ten thousand.
+
+98
+00:05:16,189 --> 00:05:20,461
+It fits in 16 bits, and softmax already turns it into zero.
+
+99
+00:05:20,841 --> 00:05:25,592
+The lesson for your job: the largest 16-bit float is 65,504.
+
+100
+00:05:25,592 --> 00:05:30,739
+When half precision breaks, look for a constant that doesn't fit.
+
+101
+00:05:32,133 --> 00:05:35,462
+Which model should you use? Don't trust a leaderboard.
+
+102
+00:05:35,462 --> 00:05:37,681
+Test on your own task. This is ours:
+
+103
+00:05:37,681 --> 00:05:39,407
+everyday insurance messages.
+
+104
+00:05:39,787 --> 00:05:42,232
+The middle one, BGE small, found more,
+
+105
+00:05:42,232 --> 00:05:43,905
+with the same vector size.
+
+106
+00:05:44,285 --> 00:05:48,594
+BGE base found the most, but every document costs twice the memory.
+
+107
+00:05:48,974 --> 00:05:52,725
+I chose BGE small. With the little matrix from lesson eight,
+
+108
+00:05:52,725 --> 00:05:55,038
+it beat the bigger model without one.
+
+109
+00:05:55,038 --> 00:05:58,851
+Improving a small model was cheaper than buying a bigger one.
+
+110
+00:06:00,266 --> 00:06:04,127
+Check yourself. Two unrelated texts score 0.47.
+
+111
+00:06:04,127 --> 00:06:05,770
+Is the model broken?
+
+112
+00:06:09,650 --> 00:06:12,934
+No. Many models place all texts in a narrow cone,
+
+113
+00:06:12,934 --> 00:06:15,815
+so even unrelated pairs have a high cosine.
+
+114
+00:06:16,195 --> 00:06:20,974
+Training rewards the right order. Nothing in the loss fixes the absolute value.
+
+115
+00:06:21,354 --> 00:06:24,997
+If the product needs a cutoff, choose it on your own labeled pairs,
+
+116
+00:06:24,997 --> 00:06:27,498
+and choose it again when you change the model.
+
+117
+00:06:28,899 --> 00:06:31,484
+Check yourself. You change the embedding model.
+
+118
+00:06:31,484 --> 00:06:32,419
+What must you do?
+
+119
+00:06:36,299 --> 00:06:40,779
+Embed every document again. Vectors from two models live in different
+
+120
+00:06:40,779 --> 00:06:43,245
+spaces. Comparing them is meaningless,
+
+121
+00:06:43,245 --> 00:06:45,387
+even when the length is the same.
+
+122
+00:06:45,767 --> 00:06:48,085
+Build the new index next to the old one.
+
+123
+00:06:48,085 --> 00:06:51,271
+Compare both on a fixed test set, and only then switch.
+
+124
+00:06:51,651 --> 00:06:54,927
+And store the model's name and version with each vector,
+
+125
+00:06:54,927 --> 00:06:56,857
+so nobody mixes them by accident.
+
+126
+00:06:58,266 --> 00:07:00,600
+Remember. An embedding is a direction.
+
+127
+00:07:00,600 --> 00:07:03,425
+Similar meaning, small angle. Trust the order,
+
+128
+00:07:03,425 --> 00:07:04,346
+not the number.
+
+129
+00:07:04,726 --> 00:07:07,734
+Next, we put search together, and learn how to grade it.
+

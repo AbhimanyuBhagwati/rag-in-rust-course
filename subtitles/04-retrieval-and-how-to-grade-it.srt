@@ -1,0 +1,496 @@
+1
+00:00:00,600 --> 00:00:03,628
+Retrieval augmented generation has one weak point,
+
+2
+00:00:03,628 --> 00:00:06,052
+and it's usually not the language model.
+
+3
+00:00:06,052 --> 00:00:07,021
+It's the search.
+
+4
+00:00:07,401 --> 00:00:11,078
+So today: the full pipeline, keyword search with its formula,
+
+5
+00:00:11,078 --> 00:00:15,358
+how to combine two searches, and the metrics you'll be asked to define.
+
+6
+00:00:15,738 --> 00:00:18,277
+Bring a pencil. We'll compute each one by hand.
+
+7
+00:00:19,666 --> 00:00:22,056
+Here's the whole pipeline. It has two halves.
+
+8
+00:00:22,436 --> 00:00:25,411
+Offline, before anyone asks. Read the documents,
+
+9
+00:00:25,411 --> 00:00:27,828
+cut them into chunks, embed each chunk,
+
+10
+00:00:27,828 --> 00:00:29,006
+and build an index.
+
+11
+00:00:29,386 --> 00:00:32,206
+Online, for every question. Embed the question,
+
+12
+00:00:32,206 --> 00:00:35,566
+search, maybe rerank, put the best chunks in the prompt,
+
+13
+00:00:35,566 --> 00:00:37,066
+and let the model answer.
+
+14
+00:00:37,446 --> 00:00:39,750
+Notice that errors only flow one way.
+
+15
+00:00:39,750 --> 00:00:42,988
+If the right chunk isn't found, no model can answer.
+
+16
+00:00:42,988 --> 00:00:47,222
+In our finance project, search missed the right number for about two
+
+17
+00:00:47,222 --> 00:00:50,460
+questions in three. That capped everything after it.
+
+18
+00:00:51,866 --> 00:00:54,642
+Let's start with the old and reliable one,
+
+19
+00:00:54,642 --> 00:00:57,418
+keyword search. First, the data structure:
+
+20
+00:00:57,418 --> 00:00:58,608
+an inverted index.
+
+21
+00:00:58,988 --> 00:01:02,199
+A normal document lists its words. Turn that around.
+
+22
+00:01:02,199 --> 00:01:06,028
+Each word lists its documents, and how often it appears there.
+
+23
+00:01:06,408 --> 00:01:09,907
+A question with three words then touches only three lists.
+
+24
+00:01:09,907 --> 00:01:12,200
+It never looks at the other documents.
+
+25
+00:01:12,200 --> 00:01:14,856
+That's why it's fast with millions of pages.
+
+26
+00:01:16,266 --> 00:01:18,845
+How do we score a match? With BM25.
+
+27
+00:01:18,845 --> 00:01:21,792
+It looks scary. It's three simple ideas.
+
+28
+00:01:22,172 --> 00:01:28,130
+Idea one. Rare words matter more. This is the inverse document frequency,
+
+29
+00:01:28,130 --> 00:01:33,027
+IDF. In our tiny example, flood is in one document of three,
+
+30
+00:01:33,027 --> 00:01:35,965
+and gets 0.98. Wall is in all three,
+
+31
+00:01:35,965 --> 00:01:38,577
+and gets 0.13. Seven times less.
+
+32
+00:01:38,957 --> 00:01:42,369
+Idea two. Repeating a word helps less and less.
+
+33
+00:01:42,369 --> 00:01:45,419
+One mention gives one point, two give 1.4,
+
+34
+00:01:45,419 --> 00:01:48,250
+and no number of mentions can pass 2.2.
+
+35
+00:01:48,250 --> 00:01:51,736
+So nobody wins by writing flood a hundred times.
+
+36
+00:01:52,116 --> 00:01:56,293
+Idea three. Long documents contain more words by accident,
+
+37
+00:01:56,293 --> 00:02:00,039
+so they're discounted. At double the average length,
+
+38
+00:02:00,039 --> 00:02:04,361
+one mention counts for 0.71. The letter b says how strongly.
+
+39
+00:02:04,741 --> 00:02:07,519
+The usual settings are k one of 1.2,
+
+40
+00:02:07,519 --> 00:02:10,220
+and b of 0.75. We didn't tune them.
+
+41
+00:02:10,220 --> 00:02:13,616
+They're a good default, and a fair baseline.
+
+42
+00:02:15,000 --> 00:02:17,916
+And this is all of it in Rust. First the IDF,
+
+43
+00:02:17,916 --> 00:02:20,056
+then a loop over the word's list.
+
+44
+00:02:20,436 --> 00:02:24,910
+Each entry adds its points to that document's score.
+
+45
+00:02:24,910 --> 00:02:28,180
+Notice the 2.2. That's k one plus one.
+
+46
+00:02:28,180 --> 00:02:33,257
+And 0.25 plus 0.75 times the relative length. That's the b.
+
+47
+00:02:33,637 --> 00:02:37,216
+No library needed. Eighty lines with the index and a test.
+
+48
+00:02:37,216 --> 00:02:41,782
+When a formula is this small, writing it yourself is a good way to be sure
+
+49
+00:02:41,782 --> 00:02:43,386
+you know what you measure.
+
+50
+00:02:44,800 --> 00:02:47,722
+Keyword search and meaning search fail in different ways.
+
+51
+00:02:48,102 --> 00:02:50,669
+Keywords find exact things: a form number,
+
+52
+00:02:50,669 --> 00:02:55,008
+a flag name, an error code. But they miss a basement full of water when
+
+53
+00:02:55,008 --> 00:02:56,230
+the text says flood.
+
+54
+00:02:56,610 --> 00:02:58,817
+Meaning search handles the paraphrase.
+
+55
+00:02:58,817 --> 00:03:02,242
+But it can blur two product codes that differ by one digit.
+
+56
+00:03:02,622 --> 00:03:05,735
+So run both, and join them. The question is how.
+
+57
+00:03:05,735 --> 00:03:09,496
+Their scores aren't comparable. One is a cosine below one,
+
+58
+00:03:09,496 --> 00:03:10,793
+the other can be 20.
+
+59
+00:03:12,200 --> 00:03:14,985
+A neat answer is reciprocal rank fusion,
+
+60
+00:03:14,985 --> 00:03:18,258
+RRF. Forget the scores. Use only the positions.
+
+61
+00:03:18,638 --> 00:03:21,787
+A document at rank one gets one over 61.
+
+62
+00:03:21,787 --> 00:03:26,510
+At rank two, one over 62. Add up its points from both lists.
+
+63
+00:03:26,890 --> 00:03:29,154
+Document B is second in both lists,
+
+64
+00:03:29,154 --> 00:03:32,970
+and wins. Being good in both beats being first in only one.
+
+65
+00:03:33,350 --> 00:03:36,020
+Why 60? It makes the top of the list flat,
+
+66
+00:03:36,020 --> 00:03:40,342
+so one search alone can't decide. The number comes from the original
+
+67
+00:03:40,342 --> 00:03:42,630
+paper, and almost everyone keeps it.
+
+68
+00:03:43,010 --> 00:03:47,073
+Does joining always help? No. On everyday insurance messages,
+
+69
+00:03:47,073 --> 00:03:49,870
+it helped our weakest model by ten points,
+
+70
+00:03:49,870 --> 00:03:54,266
+and it hurt the strongest by two. When one search is mostly noise,
+
+71
+00:03:54,266 --> 00:03:56,664
+it drags the other down. Measure it.
+
+72
+00:03:58,066 --> 00:04:01,814
+Now, how good is a search? You need questions with known answers.
+
+73
+00:04:01,814 --> 00:04:04,466
+Then three metrics tell you almost everything.
+
+74
+00:04:04,846 --> 00:04:08,724
+Recall at k. Is the right document somewhere in the top k?
+
+75
+00:04:08,724 --> 00:04:12,401
+Here, the right one is third. So recall at one is zero,
+
+76
+00:04:12,401 --> 00:04:16,345
+and recall at five is one. Average that over all questions.
+
+77
+00:04:16,725 --> 00:04:19,903
+Use recall when a model reads all k chunks anyway.
+
+78
+00:04:19,903 --> 00:04:22,954
+The order hardly matters then. Being there does.
+
+79
+00:04:23,334 --> 00:04:27,832
+MRR, mean reciprocal rank. One over the position of the first right
+
+80
+00:04:27,832 --> 00:04:30,248
+answer. Third place gives one third.
+
+81
+00:04:30,248 --> 00:04:33,404
+Use it when people click the first good result.
+
+82
+00:04:34,800 --> 00:04:39,764
+The third is NDCG. Use it when documents aren't just right or wrong,
+
+83
+00:04:39,764 --> 00:04:43,269
+but have grades. Good fit, possible fit, no fit.
+
+84
+00:04:43,649 --> 00:04:47,246
+Each result brings a gain. Two to the power of the grade,
+
+85
+00:04:47,246 --> 00:04:49,707
+minus one. So grade two is worth three,
+
+86
+00:04:49,707 --> 00:04:51,158
+grade one is worth one.
+
+87
+00:04:51,538 --> 00:04:55,428
+Divide by a discount that grows with the position.
+
+88
+00:04:55,428 --> 00:04:58,695
+Rank one divides by one, rank two by 1.58,
+
+89
+00:04:58,695 --> 00:05:01,885
+rank three by two. Add it up. That's DCG.
+
+90
+00:05:02,265 --> 00:05:05,529
+Here: three, plus zero, plus one half. 3.5.
+
+91
+00:05:05,909 --> 00:05:09,251
+Then divide by the best possible order,
+
+92
+00:05:09,251 --> 00:05:13,623
+3.63. That gives 0.96. The N stands for normalized.
+
+93
+00:05:13,623 --> 00:05:15,680
+One means perfect order.
+
+94
+00:05:16,060 --> 00:05:19,414
+Keep a warning for later. In lesson twelve,
+
+95
+00:05:19,414 --> 00:05:24,718
+random order scores 0.57, and a cheater that never read the question
+
+96
+00:05:24,718 --> 00:05:29,009
+scores 0.74. A metric means nothing without a baseline.
+
+97
+00:05:30,400 --> 00:05:35,368
+Which one did I pick? Keyword search alone dropped from 89 to 49 percent,
+
+98
+00:05:35,368 --> 00:05:37,546
+when people used everyday words.
+
+99
+00:05:37,926 --> 00:05:40,977
+Meaning alone handles that, but misses exact names.
+
+100
+00:05:41,357 --> 00:05:43,640
+Joining both by rank needs no tuning.
+
+101
+00:05:44,020 --> 00:05:46,812
+So joining is the default in the finance,
+
+102
+00:05:46,812 --> 00:05:49,810
+resume and chatbot projects. In the chatbot,
+
+103
+00:05:49,810 --> 00:05:52,534
+removing keyword search cost 4.4 points.
+
+104
+00:05:52,534 --> 00:05:54,987
+For insurance, I reported all three,
+
+105
+00:05:54,987 --> 00:05:57,780
+because the answer depended on the model.
+
+106
+00:05:59,166 --> 00:06:03,326
+Check yourself. Answers are bad. How do you find out which part is broken?
+
+107
+00:06:07,206 --> 00:06:11,115
+Split the pipeline. First, hand the model the right chunk yourself.
+
+108
+00:06:11,115 --> 00:06:13,682
+If it's still wrong, the problem is reading:
+
+109
+00:06:13,682 --> 00:06:15,782
+the prompt, the chunk, or the model.
+
+110
+00:06:16,162 --> 00:06:18,224
+If it's right with the correct chunk,
+
+111
+00:06:18,224 --> 00:06:20,898
+then the problem is search. Measure recall at k.
+
+112
+00:06:21,278 --> 00:06:25,931
+We did exactly this. Our finance bot was right 30 percent of the time when
+
+113
+00:06:25,931 --> 00:06:29,325
+given the chunk, and 21 percent when it had to search.
+
+114
+00:06:29,325 --> 00:06:30,772
+Both parts needed work.
+
+115
+00:06:32,166 --> 00:06:36,796
+Check yourself. Why can't you just add a BM25 score and a cosine?
+
+116
+00:06:40,676 --> 00:06:44,602
+They live on different scales. BM25 has no upper limit,
+
+117
+00:06:44,602 --> 00:06:47,957
+and it changes with the length of the question.
+
+118
+00:06:47,957 --> 00:06:49,742
+A cosine stays below one.
+
+119
+00:06:50,122 --> 00:06:54,069
+Rank fusion avoids the problem, because it uses only positions.
+
+120
+00:06:54,449 --> 00:06:57,678
+Or scale both scores per question, and learn a weight.
+
+121
+00:06:57,678 --> 00:07:01,745
+But that needs labeled data, and it can break when the data changes.
+
+122
+00:07:03,133 --> 00:07:06,248
+Remember. Search sets the ceiling. Measure it alone,
+
+123
+00:07:06,248 --> 00:07:09,063
+against a baseline, before you touch the model.
+
+124
+00:07:09,444 --> 00:07:11,748
+Next, how to know if a difference is real.
+

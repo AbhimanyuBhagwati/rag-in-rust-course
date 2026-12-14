@@ -1,0 +1,516 @@
+1
+00:00:00,600 --> 00:00:02,416
+We've written everything twice now.
+
+2
+00:00:02,416 --> 00:00:05,272
+And you might think that you have to choose. You don't.
+
+3
+00:00:05,651 --> 00:00:09,230
+The best answer is usually both. Python for the plan.
+
+4
+00:00:09,230 --> 00:00:14,091
+Rust for the one loop that's slow. Many tools that you use every day are
+
+5
+00:00:14,091 --> 00:00:16,792
+built like that. The tokenizers library.
+
+6
+00:00:16,792 --> 00:00:17,940
+Polars. Pydantic.
+
+7
+00:00:18,320 --> 00:00:21,776
+In this lesson, we call our own Rust code from Python.
+
+8
+00:00:21,776 --> 00:00:24,080
+56 lines. And then we make the list:
+
+9
+00:00:24,080 --> 00:00:26,256
+what would I do in which language?
+
+10
+00:00:27,666 --> 00:00:30,163
+This is all you need for one function.
+
+11
+00:00:30,163 --> 00:00:34,106
+pyfunction. That's a little label for a library called PyO3.
+
+12
+00:00:34,106 --> 00:00:36,669
+It writes the glue between both worlds.
+
+13
+00:00:37,049 --> 00:00:40,324
+Python sends us a string. We get it as a &str.
+
+14
+00:00:40,324 --> 00:00:44,383
+Borrowed! The text isn't copied. Then we call our parser.
+
+15
+00:00:44,383 --> 00:00:48,228
+The same one as before, not a single line was changed.
+
+16
+00:00:48,608 --> 00:00:50,881
+And this word, detach, is important.
+
+17
+00:00:50,881 --> 00:00:53,471
+It says: I don't need Python for a while.
+
+18
+00:00:53,471 --> 00:00:56,818
+Let go of the lock. Now other Python threads may run,
+
+19
+00:00:56,818 --> 00:00:58,208
+while Rust is working.
+
+20
+00:00:58,588 --> 00:01:00,969
+Then a tool called maturin builds it,
+
+21
+00:01:00,969 --> 00:01:04,639
+with one command. And in Python, you write import pyfast.
+
+22
+00:01:04,639 --> 00:01:09,532
+It looks like any other module. The person who uses it doesn't see any Rust.
+
+23
+00:01:10,933 --> 00:01:14,534
+How much speed survives? Our 55 reports.
+
+24
+00:01:14,534 --> 00:01:18,765
+Pure Python, 3.66 seconds, in the fast version.
+
+25
+00:01:18,765 --> 00:01:22,726
+Pure Rust, 0.43. And Python that calls Rust,
+
+26
+00:01:22,726 --> 00:01:24,437
+0.44. Nothing lost.
+
+27
+00:01:24,817 --> 00:01:27,689
+And now, the best part. Remember lesson 32?
+
+28
+00:01:27,689 --> 00:01:30,228
+14 normal Python threads were useless,
+
+29
+00:01:30,228 --> 00:01:34,303
+because of the lock. Now each thread calls our Rust function.
+
+30
+00:01:34,303 --> 00:01:36,508
+And that one lets go of the lock.
+
+31
+00:01:36,888 --> 00:01:40,579
+0.04 seconds. With plain old Python threads.
+
+32
+00:01:40,579 --> 00:01:44,354
+91 times faster than the fast Python version.
+
+33
+00:01:44,734 --> 00:01:47,388
+And the search. A million documents,
+
+34
+00:01:47,388 --> 00:01:51,075
+with permissions. Plain Python, 18.9 milliseconds.
+
+35
+00:01:51,075 --> 00:01:54,319
+With our module, 1.1. The same as pure Rust.
+
+36
+00:01:54,319 --> 00:01:58,153
+And the same ten documents, for every user we tried.
+
+37
+00:01:59,566 --> 00:02:02,279
+What does one trip over the border cost?
+
+38
+00:02:02,279 --> 00:02:05,264
+We called a Rust function that does nothing.
+
+39
+00:02:05,264 --> 00:02:08,045
+A million times. 31 nanoseconds per call.
+
+40
+00:02:08,045 --> 00:02:10,894
+Calling an empty Python function costs 17.
+
+41
+00:02:11,274 --> 00:02:14,899
+So the trip itself is cheap. But then comes the luggage.
+
+42
+00:02:14,899 --> 00:02:18,135
+A number is nothing. A borrowed string is nothing,
+
+43
+00:02:18,135 --> 00:02:21,436
+if it's plain text like ours. With special letters,
+
+44
+00:02:21,436 --> 00:02:23,831
+Python has to convert it first, once.
+
+45
+00:02:23,831 --> 00:02:28,426
+But a list of a thousand Python objects has to be unpacked, one by one.
+
+46
+00:02:28,806 --> 00:02:34,333
+We saw it ourselves. We also wrote a version that takes all 55 reports at
+
+47
+00:02:34,333 --> 00:02:37,966
+once, as a list, and uses all cores inside Rust.
+
+48
+00:02:37,966 --> 00:02:41,070
+That should be the fastest, shouldn't it?
+
+49
+00:02:41,070 --> 00:02:45,916
+It needs 0.06 seconds. The simple one with Python threads, 0.04.
+
+50
+00:02:46,296 --> 00:02:49,469
+Why? Because a list of strings, as we wrote it,
+
+51
+00:02:49,469 --> 00:02:54,129
+first copies all 284 megabytes. And nobody uses the other cores while
+
+52
+00:02:54,129 --> 00:02:55,277
+that's happening.
+
+53
+00:02:55,657 --> 00:02:58,135
+So two rules for the border. Few trips.
+
+54
+00:02:58,135 --> 00:03:00,549
+And borrow the luggage, don't copy it.
+
+55
+00:03:00,549 --> 00:03:04,489
+Strings, bytes, and NumPy arrays can be borrowed. Lists can't.
+
+56
+00:03:05,899 --> 00:03:09,287
+But before you write any Rust: find out where the time goes.
+
+57
+00:03:09,287 --> 00:03:12,449
+There's a simple law for this. It's called Amdahl's law.
+
+58
+00:03:12,829 --> 00:03:15,150
+If a part takes the share p of the time,
+
+59
+00:03:15,150 --> 00:03:17,355
+and you make that part s times faster,
+
+60
+00:03:17,355 --> 00:03:19,677
+then the whole gets faster by this much.
+
+61
+00:03:20,057 --> 00:03:23,129
+An example from our documentation bot,
+
+62
+00:03:23,129 --> 00:03:27,252
+in lesson 28. Search takes 0.3 percent of the time.
+
+63
+00:03:27,252 --> 00:03:32,749
+The language model takes 99.7. Let's make the search a hundred times
+
+64
+00:03:32,749 --> 00:03:35,821
+faster. What does the user get? 1.003.
+
+65
+00:03:35,821 --> 00:03:38,489
+Nothing. Nobody will ever notice.
+
+66
+00:03:38,869 --> 00:03:41,828
+The other way around. Reading the reports:
+
+67
+00:03:41,828 --> 00:03:44,787
+almost all of the time is in our own loop.
+
+68
+00:03:44,787 --> 00:03:48,309
+Say, 95 percent. Make that a hundred times faster,
+
+69
+00:03:48,309 --> 00:03:54,015
+and the whole is 17 times faster. Not 100! Because the 5 percent are still there.
+
+70
+00:03:54,395 --> 00:03:57,382
+So measure first. In Python, that's one line.
+
+71
+00:03:57,382 --> 00:04:02,028
+python -m cProfile. And if your own loop isn't at the top of the list,
+
+72
+00:04:02,028 --> 00:04:05,745
+then stop. You don't need Rust. You need something else.
+
+73
+00:04:07,133 --> 00:04:10,888
+And sometimes, Rust loses. We should look at that,
+
+74
+00:04:10,888 --> 00:04:14,943
+too. Turning texts into vectors, on the graphics chip.
+
+75
+00:04:14,943 --> 00:04:17,872
+Our Rust program, 180 texts per second.
+
+76
+00:04:17,872 --> 00:04:21,853
+The normal Python library, 339. Almost twice as fast.
+
+77
+00:04:22,233 --> 00:04:25,051
+Because there, the time isn't in Python at all.
+
+78
+00:04:25,051 --> 00:04:27,389
+It's in the code for the graphics chip.
+
+79
+00:04:27,389 --> 00:04:30,867
+And the library behind Python has ten years of work in it.
+
+80
+00:04:30,867 --> 00:04:33,625
+The Rust library that we used is much younger.
+
+81
+00:04:34,005 --> 00:04:39,967
+But look at the start. Our Rust search program starts in 3 milliseconds.
+
+82
+00:04:39,967 --> 00:04:45,350
+Python alone, 18. With NumPy, 118. With the usual document tools,
+
+83
+00:04:45,350 --> 00:04:49,408
+425. And with the embedding library, 5.5 seconds.
+
+84
+00:04:49,788 --> 00:04:52,949
+For a server that runs for weeks, that's not important.
+
+85
+00:04:52,949 --> 00:04:55,996
+For a small tool that you call a hundred times a day,
+
+86
+00:04:55,996 --> 00:04:58,812
+it's the difference between a tool that you like,
+
+87
+00:04:58,812 --> 00:05:00,134
+and one that you avoid.
+
+88
+00:05:01,533 --> 00:05:05,236
+So here's the whole list. Everything that we learned in this project.
+
+89
+00:05:05,236 --> 00:05:06,631
+Where did Rust help a lot?
+
+90
+00:05:07,011 --> 00:05:10,336
+The parser. 12 times faster than the usual tools,
+
+91
+00:05:10,336 --> 00:05:13,118
+and you can use all cores in one process.
+
+92
+00:05:13,118 --> 00:05:16,713
+The walk through the graph, with our own permissions.
+
+93
+00:05:16,713 --> 00:05:19,495
+17 times. Scanning vectors made of bytes.
+
+94
+00:05:19,495 --> 00:05:21,938
+25 times. Many threads on one index.
+
+95
+00:05:21,938 --> 00:05:24,651
+Small memory, for a million small lists.
+
+96
+00:05:24,651 --> 00:05:26,958
+And a program that starts at once.
+
+97
+00:05:27,338 --> 00:05:30,772
+Where did it not matter? Scanning normal float vectors.
+
+98
+00:05:30,772 --> 00:05:33,581
+NumPy was even faster. Memory for long texts.
+
+99
+00:05:33,581 --> 00:05:36,640
+And everything that waits for the language model.
+
+100
+00:05:37,020 --> 00:05:40,855
+And where was Python better? Running models on the graphics chip.
+
+101
+00:05:40,855 --> 00:05:42,566
+Charts. And trying out ideas.
+
+102
+00:05:42,946 --> 00:05:46,132
+Look at the first group. What's the same in all of them?
+
+103
+00:05:46,132 --> 00:05:48,692
+It's always our own loop, with our own rules,
+
+104
+00:05:48,692 --> 00:05:52,219
+over a lot of small things. If you remember only one sentence,
+
+105
+00:05:52,219 --> 00:05:53,015
+take that one.
+
+106
+00:05:54,400 --> 00:05:57,066
+Here's what I'd do, in this order. First, measure.
+
+107
+00:05:57,446 --> 00:06:01,521
+Then, do less. That gave us a factor of three in the parser, for free.
+
+108
+00:06:01,901 --> 00:06:05,378
+Then, look for a ready function that does it in one big call.
+
+109
+00:06:05,758 --> 00:06:08,979
+Then, take the one slow function, and compile it.
+
+110
+00:06:08,979 --> 00:06:11,477
+Numba, if it's numbers. Rust and PyO3,
+
+111
+00:06:11,477 --> 00:06:13,844
+if it's text or your own structures.
+
+112
+00:06:14,224 --> 00:06:16,999
+And only at the end, write everything in Rust.
+
+113
+00:06:16,999 --> 00:06:19,895
+We did that here, because we wanted to learn it,
+
+114
+00:06:19,895 --> 00:06:22,670
+and to have small programs that start at once.
+
+115
+00:06:22,670 --> 00:06:24,058
+Both were good reasons.
+
+116
+00:06:24,438 --> 00:06:27,510
+For most teams, step four is the right place to stop.
+
+117
+00:06:28,900 --> 00:06:31,725
+Check yourself. A job takes 100 seconds:
+
+118
+00:06:31,725 --> 00:06:35,257
+80 in a Python loop over text, 20 in the database.
+
+119
+00:06:35,257 --> 00:06:39,071
+You move the loop to Rust and it gets 10 times faster.
+
+120
+00:06:39,071 --> 00:06:40,484
+What's the new time?
+
+121
+00:06:44,364 --> 00:06:48,672
+80 divided by 10 is 8. Plus 20. So 28 seconds.
+
+122
+00:06:48,672 --> 00:06:52,044
+That's 3.6 times faster, and not 10.
+
+123
+00:06:52,424 --> 00:06:54,898
+And now, the database is the slowest part.
+
+124
+00:06:55,278 --> 00:06:57,588
+More work on the Rust code won't help.
+
+125
+00:06:57,588 --> 00:07:00,931
+Even if it were infinitely fast, 20 seconds would stay.
+
+126
+00:07:02,333 --> 00:07:05,192
+Remember. Python for the plan. Rust for the loop.
+
+127
+00:07:05,572 --> 00:07:09,030
+All the programs from these seven lessons are in the project.
+
+128
+00:07:09,030 --> 00:07:11,468
+Run them on your own computer, change them,
+
+129
+00:07:11,468 --> 00:07:14,190
+and break them. That's the best way to learn it.
+

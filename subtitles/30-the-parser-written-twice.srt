@@ -1,0 +1,588 @@
+1
+00:00:00,600 --> 00:00:03,947
+In project one, we read 55 company reports.
+
+2
+00:00:03,947 --> 00:00:09,552
+284 megabytes of web pages. Our Rust parser was 12 times faster than the
+
+3
+00:00:09,552 --> 00:00:11,032
+usual Python tools.
+
+4
+00:00:11,412 --> 00:00:16,141
+But was that because of Rust? Or because the usual tools do more than we
+
+5
+00:00:16,141 --> 00:00:20,344
+need? To find out, we write one small program in both languages.
+
+6
+00:00:20,344 --> 00:00:22,249
+The same steps, line by line.
+
+7
+00:00:22,629 --> 00:00:25,790
+The answer has three parts. And one of them is about you,
+
+8
+00:00:25,790 --> 00:00:27,066
+not about the language.
+
+9
+00:00:28,466 --> 00:00:32,918
+The job. Take a web page, and keep only the text that a person would see.
+
+10
+00:00:32,918 --> 00:00:36,516
+No tags. No hidden parts. And count how much of it is bold,
+
+11
+00:00:36,516 --> 00:00:39,261
+because that tells us where the headings are.
+
+12
+00:00:39,641 --> 00:00:43,595
+Jump to the next angle bracket. Everything before it is text.
+
+13
+00:00:43,595 --> 00:00:47,355
+Then jump to the closing bracket. Between them is the tag.
+
+14
+00:00:47,355 --> 00:00:49,948
+What's its name? Does it open, or close?
+
+15
+00:00:49,948 --> 00:00:52,801
+When it opens, put the old style on a stack.
+
+16
+00:00:52,801 --> 00:00:54,681
+When it closes, take it back.
+
+17
+00:00:55,061 --> 00:00:59,428
+That's the whole idea. The main function is 36 lines in Rust,
+
+18
+00:00:59,428 --> 00:01:02,506
+and 48 in Python. Plus a few small helpers.
+
+19
+00:01:02,886 --> 00:01:06,879
+And now the important part. We ran both on all 55 reports,
+
+20
+00:01:06,879 --> 00:01:10,183
+and compared the results. 26 million characters.
+
+21
+00:01:10,183 --> 00:01:14,245
+Every single one is the same. If the results weren't equal,
+
+22
+00:01:14,245 --> 00:01:16,241
+the times would mean nothing.
+
+23
+00:01:17,633 --> 00:01:21,845
+The first result. Plain Python, 6.0 seconds.
+
+24
+00:01:21,845 --> 00:01:25,100
+Rust, 0.43. Fourteen times faster.
+
+25
+00:01:25,479 --> 00:01:28,353
+But compare that with the popular library,
+
+26
+00:01:28,353 --> 00:01:33,212
+Beautiful Soup. 19.4 seconds. So our plain Python loop is already three
+
+27
+00:01:33,212 --> 00:01:36,360
+times faster than the library most people use!
+
+28
+00:01:36,740 --> 00:01:38,995
+That's not because the library is bad.
+
+29
+00:01:38,995 --> 00:01:41,251
+It builds a complete tree of the page,
+
+30
+00:01:41,251 --> 00:01:43,684
+repairs broken tags, and lets you search.
+
+31
+00:01:43,684 --> 00:01:46,474
+We don't need any of that. Lesson one of speed:
+
+32
+00:01:46,474 --> 00:01:50,926
+don't do work you don't need. And that has nothing to do with the language.
+
+33
+00:01:51,306 --> 00:01:53,683
+So of the big difference in project one,
+
+34
+00:01:53,683 --> 00:01:57,368
+a good part came from doing less. And the rest came from Rust.
+
+35
+00:01:57,368 --> 00:01:58,794
+Let's look at that rest.
+
+36
+00:02:00,199 --> 00:02:02,574
+Look at one line. Python, on the left.
+
+37
+00:02:02,574 --> 00:02:05,947
+Tag is the piece of the page between the two brackets.
+
+38
+00:02:05,947 --> 00:02:08,072
+Rust, on the right. It's the same.
+
+39
+00:02:08,452 --> 00:02:10,662
+In Python, this makes a new string.
+
+40
+00:02:10,662 --> 00:02:13,946
+Python asks for memory, writes a header of 40 bytes,
+
+41
+00:02:13,946 --> 00:02:17,988
+and copies the letters. Later, it has to free that memory again.
+
+42
+00:02:18,368 --> 00:02:20,954
+In Rust, the little and-sign means borrow.
+
+43
+00:02:20,954 --> 00:02:24,033
+Nothing is copied. The result is just two numbers.
+
+44
+00:02:24,033 --> 00:02:26,496
+Where does it start, and how long is it?
+
+45
+00:02:26,496 --> 00:02:29,760
+16 bytes, and they live in the processor's registers.
+
+46
+00:02:30,140 --> 00:02:32,741
+This piece has the tag div. So Rust says,
+
+47
+00:02:32,741 --> 00:02:35,089
+name starts at byte 1, and is 3 long.
+
+48
+00:02:35,089 --> 00:02:39,278
+That's all. And if we only want to compare it with the word table,
+
+49
+00:02:39,278 --> 00:02:42,705
+we look at the original letters, in the original page.
+
+50
+00:02:43,085 --> 00:02:46,000
+Our reports have 5 million tags. In Python,
+
+51
+00:02:46,000 --> 00:02:48,440
+each needs at least two new strings,
+
+52
+00:02:48,440 --> 00:02:51,490
+for the tag, and for its name. In Rust, zero.
+
+53
+00:02:52,899 --> 00:02:56,576
+But borrowing is dangerous. What if the page is thrown away,
+
+54
+00:02:56,576 --> 00:02:58,782
+while somebody still points into it?
+
+55
+00:02:58,782 --> 00:03:03,929
+In C, that's a famous kind of bug. You read memory that belongs to someone else now.
+
+56
+00:03:04,309 --> 00:03:08,233
+Let's try it in Rust. The page lives inside these inner braces.
+
+57
+00:03:08,233 --> 00:03:11,160
+We borrow the first tag. Then the page is gone.
+
+58
+00:03:11,160 --> 00:03:12,842
+And then we print the name.
+
+59
+00:03:13,222 --> 00:03:15,859
+It doesn't compile. And read the message.
+
+60
+00:03:15,859 --> 00:03:19,075
+HTML does not live long enough. Here it's created.
+
+61
+00:03:19,075 --> 00:03:21,520
+Here it's borrowed. Here it's dropped.
+
+62
+00:03:21,520 --> 00:03:24,864
+And here you use it later. It tells the whole story,
+
+63
+00:03:24,864 --> 00:03:26,022
+with line numbers.
+
+64
+00:03:26,402 --> 00:03:30,534
+This is the famous borrow checker. It doesn't make your program slower,
+
+65
+00:03:30,534 --> 00:03:33,037
+because it runs before your program exists.
+
+66
+00:03:33,417 --> 00:03:37,844
+And this is the deal. Python avoids the problem by copying everything.
+
+67
+00:03:37,844 --> 00:03:40,563
+C allows it, and hopes that you're careful.
+
+68
+00:03:40,563 --> 00:03:42,270
+Rust allows it, and checks.
+
+69
+00:03:43,666 --> 00:03:46,737
+Sometimes, you have to copy. In web pages,
+
+70
+00:03:46,737 --> 00:03:49,734
+the and-sign is written in a strange way.
+
+71
+00:03:49,734 --> 00:03:53,755
+Ampersand, a, m, p, semicolon. If a text contains that,
+
+72
+00:03:53,755 --> 00:03:55,655
+we need a changed version.
+
+73
+00:03:56,035 --> 00:03:59,846
+But most texts don't contain it. So this function returns a Cow.
+
+74
+00:03:59,846 --> 00:04:03,061
+That's short for clone on write. It's either borrowed,
+
+75
+00:04:03,061 --> 00:04:05,919
+the original, untouched. Or owned, a new string.
+
+76
+00:04:05,919 --> 00:04:07,705
+The caller doesn't care which.
+
+77
+00:04:08,085 --> 00:04:10,340
+First line: is there any ampersand?
+
+78
+00:04:10,340 --> 00:04:14,463
+No? Then give back the same bytes. One quick check, zero copies.
+
+79
+00:04:14,843 --> 00:04:19,326
+So for 5 million tags, and all the text between them,
+
+80
+00:04:19,326 --> 00:04:23,809
+the Rust program asked for memory only 297,000 times.
+
+81
+00:04:23,809 --> 00:04:26,769
+Not once per tag. Once per 17 tags.
+
+82
+00:04:28,166 --> 00:04:31,692
+Now the part that's about you. When people come from Python,
+
+83
+00:04:31,692 --> 00:04:33,748
+they fight with the borrow checker.
+
+84
+00:04:33,748 --> 00:04:37,274
+And then they find a word that makes all the errors go away.
+
+85
+00:04:37,274 --> 00:04:38,449
+to_string. Or clone.
+
+86
+00:04:38,829 --> 00:04:42,870
+We wrote this version, too. Every piece becomes its own string,
+
+87
+00:04:42,870 --> 00:04:45,564
+like in Python. It compiles, it's correct,
+
+88
+00:04:45,564 --> 00:04:48,386
+and it gives the same 26 million characters.
+
+89
+00:04:48,766 --> 00:04:52,596
+Requests for memory: not 297 thousand.
+
+90
+00:04:52,596 --> 00:04:58,643
+19 million. And the time doubles, from 0.43 to 0.88 seconds.
+
+91
+00:04:59,023 --> 00:05:02,676
+It's still faster than Python. But half of the speed is gone.
+
+92
+00:05:02,676 --> 00:05:05,850
+Rust doesn't make you fast. It allows you to be fast.
+
+93
+00:05:06,230 --> 00:05:09,023
+So is clone bad? No! Use it when you learn.
+
+94
+00:05:09,023 --> 00:05:13,634
+Use it where the code runs once. Just don't use it inside the loop that
+
+95
+00:05:13,634 --> 00:05:14,998
+runs 5 million times.
+
+96
+00:05:16,400 --> 00:05:18,670
+And Python? Can we help it, too? Yes.
+
+97
+00:05:18,670 --> 00:05:21,799
+The trick is always the same. Don't loop in Python.
+
+98
+00:05:21,799 --> 00:05:23,823
+Let a ready function do the loop.
+
+99
+00:05:24,203 --> 00:05:27,398
+Our plain version looks at every single character.
+
+100
+00:05:27,398 --> 00:05:32,127
+Is it a space? Is it bold? The fast version takes the whole piece of text.
+
+101
+00:05:32,127 --> 00:05:35,002
+Split it at spaces, join it again, and count.
+
+102
+00:05:35,002 --> 00:05:37,430
+Three calls, and all of them run in C.
+
+103
+00:05:37,810 --> 00:05:42,729
+We also remember the style of tags that we've seen before.
+
+104
+00:05:42,729 --> 00:05:44,679
+6.0 seconds become 3.7.
+
+105
+00:05:45,060 --> 00:05:49,218
+Then we just used a newer Python. 3.14 instead of 3.12.
+
+106
+00:05:49,218 --> 00:05:53,453
+The same file. 2.7 seconds. A quarter of the time saved,
+
+107
+00:05:53,453 --> 00:05:58,670
+and no work at all. That's the cheapest speedup in this whole lesson.
+
+108
+00:05:59,050 --> 00:06:02,998
+And lxml, a library written in C, needs 2.0 seconds.
+
+109
+00:06:02,998 --> 00:06:06,339
+But for a simpler job. It gives us the text,
+
+110
+00:06:06,339 --> 00:06:09,376
+but not which parts are hidden, or bold.
+
+111
+00:06:10,766 --> 00:06:13,582
+So where does the time go, per tag?
+
+112
+00:06:13,582 --> 00:06:17,282
+5 million tags. Rust, 86 nanoseconds for each,
+
+113
+00:06:17,282 --> 00:06:21,305
+with all the text around it. Our fast Python, 727.
+
+114
+00:06:21,685 --> 00:06:24,594
+Finding the next bracket is quick in both.
+
+115
+00:06:24,594 --> 00:06:27,018
+Python's find is also written in C.
+
+116
+00:06:27,018 --> 00:06:29,858
+The time goes into everything in between.
+
+117
+00:06:29,858 --> 00:06:32,836
+Make a string. Look up a name. Make a pair.
+
+118
+00:06:32,836 --> 00:06:35,745
+Put it on a list. Each is small. Together,
+
+119
+00:06:35,745 --> 00:06:37,407
+they're 600 nanoseconds.
+
+120
+00:06:37,788 --> 00:06:40,208
+You can't remove that with a clever trick.
+
+121
+00:06:40,208 --> 00:06:42,628
+It's the same point as in the last lesson.
+
+122
+00:06:42,628 --> 00:06:45,567
+There's no single big call that does our whole job.
+
+123
+00:06:45,567 --> 00:06:48,390
+We have our own rules, in the middle of the loop.
+
+124
+00:06:48,770 --> 00:06:51,266
+That's the typical case where Rust wins.
+
+125
+00:06:51,266 --> 00:06:54,074
+Text, with your own rules. Reading log files,
+
+126
+00:06:54,074 --> 00:06:56,258
+splitting documents, cleaning data.
+
+127
+00:06:57,666 --> 00:07:00,764
+Let's sum it up. From Beautiful Soup to our own loop.
+
+128
+00:07:00,764 --> 00:07:02,985
+That's doing less. Three times faster.
+
+129
+00:07:02,985 --> 00:07:04,855
+And you can have that in Python.
+
+130
+00:07:05,236 --> 00:07:09,460
+From Python to Rust, with copies. Compiled code. Seven times.
+
+131
+00:07:09,840 --> 00:07:12,250
+From copies to borrowing. Two times.
+
+132
+00:07:12,630 --> 00:07:14,680
+And then there are the other cores.
+
+133
+00:07:14,680 --> 00:07:16,086
+That comes in lesson 32.
+
+134
+00:07:16,466 --> 00:07:20,925
+Our real parser in project one does much more than this small one.
+
+135
+00:07:20,925 --> 00:07:24,573
+It understands tables and facts. It needs 1.5 seconds.
+
+136
+00:07:24,573 --> 00:07:27,680
+And it still asks for memory 16 million times.
+
+137
+00:07:27,680 --> 00:07:30,720
+So there's room. If you want a good exercise:
+
+138
+00:07:30,720 --> 00:07:33,085
+find those copies, and remove them.
+
+139
+00:07:34,499 --> 00:07:38,629
+Check yourself. Your Rust program is only twice as fast as your Python.
+
+140
+00:07:38,629 --> 00:07:40,025
+Where do you look first?
+
+141
+00:07:43,905 --> 00:07:45,825
+First. Was it built with release?
+
+142
+00:07:46,205 --> 00:07:48,492
+Second. Look for clone, and to string,
+
+143
+00:07:48,492 --> 00:07:50,599
+inside the loop that runs the most.
+
+144
+00:07:50,979 --> 00:07:55,090
+Third. Maybe your Python was already spending its time in a C library.
+
+145
+00:07:55,090 --> 00:07:56,675
+Then there's little to win.
+
+146
+00:07:58,066 --> 00:08:00,583
+Remember. Point at the text. Don't copy it.
+
+147
+00:08:00,963 --> 00:08:04,803
+Next, we look at memory itself. What does a million of anything cost?
+

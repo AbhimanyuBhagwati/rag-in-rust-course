@@ -1,0 +1,556 @@
+1
+00:00:00,600 --> 00:00:03,655
+In lesson 29, NumPy was faster than our Rust.
+
+2
+00:00:03,655 --> 00:00:06,914
+In this lesson, it can't be. And you'll see why.
+
+3
+00:00:07,294 --> 00:00:09,391
+It's about the heart of project three.
+
+4
+00:00:09,391 --> 00:00:12,149
+The walk through the graph of a million documents,
+
+5
+00:00:12,149 --> 00:00:14,356
+where every user may see something else.
+
+6
+00:00:14,736 --> 00:00:17,782
+We wrote it four times. In plain Python,
+
+7
+00:00:17,782 --> 00:00:20,524
+with NumPy, with Numba, and in Rust.
+
+8
+00:00:20,524 --> 00:00:24,105
+All four return exactly the same ten documents.
+
+9
+00:00:24,105 --> 00:00:26,618
+400 searches, 400 times the same.
+
+10
+00:00:28,033 --> 00:00:31,534
+A short reminder. Every document has up to 32 neighbors.
+
+11
+00:00:31,534 --> 00:00:35,285
+We start at one. We compare its neighbors with the question.
+
+12
+00:00:35,285 --> 00:00:38,849
+We go on with the best one that we haven't looked at yet.
+
+13
+00:00:39,229 --> 00:00:43,393
+Which document comes next? That depends on the numbers that we've just
+
+14
+00:00:43,393 --> 00:00:45,476
+computed. You can't know it before.
+
+15
+00:00:45,476 --> 00:00:47,558
+So you can't prepare one big table,
+
+16
+00:00:47,558 --> 00:00:48,808
+and hand it to NumPy.
+
+17
+00:00:49,188 --> 00:00:51,563
+You can do 32 comparisons in one call.
+
+18
+00:00:51,563 --> 00:00:54,001
+But then you need to go back to Python,
+
+19
+00:00:54,001 --> 00:00:58,126
+and think. Is it new? Is it better than the worst one that I keep?
+
+20
+00:00:58,126 --> 00:01:00,814
+May this user read it? Then, the next call.
+
+21
+00:01:01,194 --> 00:01:04,582
+For a user who may read a tenth of everything,
+
+22
+00:01:04,582 --> 00:01:07,306
+one search compares 14,834 documents.
+
+23
+00:01:07,306 --> 00:01:11,136
+And for each of them, we make these small decisions.
+
+24
+00:01:11,516 --> 00:01:15,042
+This is the opposite of the scan in lesson 29.
+
+25
+00:01:15,042 --> 00:01:18,876
+There, one big simple job. Here, 15,000 tiny jobs,
+
+26
+00:01:18,876 --> 00:01:21,713
+and each one depends on those before.
+
+27
+00:01:23,100 --> 00:01:26,021
+This is the inside of the loop. For one neighbor.
+
+28
+00:01:26,021 --> 00:01:28,406
+On the left, plain Python, on the right,
+
+29
+00:01:28,406 --> 00:01:30,076
+Rust. Line by line the same.
+
+30
+00:01:30,456 --> 00:01:33,257
+Have we seen it? Python looks it up in a set.
+
+31
+00:01:33,257 --> 00:01:35,685
+That means, compute a hash, and search.
+
+32
+00:01:35,685 --> 00:01:37,989
+Rust looks at one byte in a long row.
+
+33
+00:01:37,989 --> 00:01:38,861
+Byte number y.
+
+34
+00:01:39,241 --> 00:01:41,855
+How similar is it? Python calls NumPy,
+
+35
+00:01:41,855 --> 00:01:44,607
+for a single vector. We know that price.
+
+36
+00:01:44,607 --> 00:01:48,116
+Hundreds of nanoseconds, for 6 nanoseconds of math.
+
+37
+00:01:48,496 --> 00:01:51,269
+Is it good enough? Then, on the to-do list.
+
+38
+00:01:51,269 --> 00:01:54,623
+And if this user may read it, also into the results.
+
+39
+00:01:54,623 --> 00:01:59,461
+Both languages use a heap here, a list that always has the best one on top.
+
+40
+00:01:59,841 --> 00:02:02,048
+The permission check is our own rule.
+
+41
+00:02:02,048 --> 00:02:06,163
+No library knows it. And in Rust, the compiler puts it right into the
+
+42
+00:02:06,163 --> 00:02:08,310
+loop. It's not even a call any more.
+
+43
+00:02:09,700 --> 00:02:13,323
+The numbers. A user who may read everything.
+
+44
+00:02:13,323 --> 00:02:16,782
+Plain Python, 2.3 milliseconds. Rust, 0.2.
+
+45
+00:02:17,162 --> 00:02:21,327
+A user who may read ten percent. The walk is longer,
+
+46
+00:02:21,327 --> 00:02:25,172
+because most documents on the way are forbidden.
+
+47
+00:02:25,172 --> 00:02:28,216
+Plain Python, 18.9 milliseconds. Rust,
+
+48
+00:02:28,216 --> 00:02:29,898
+1.1. 17 times faster.
+
+49
+00:02:30,278 --> 00:02:34,546
+With NumPy in groups of up to 32, Python gets down to 11.2.
+
+50
+00:02:34,546 --> 00:02:39,754
+That helps. But only a little. Because now the time is in the decisions,
+
+51
+00:02:39,754 --> 00:02:41,201
+and not in the math.
+
+52
+00:02:41,581 --> 00:02:44,792
+And three percent. Python, 49 milliseconds.
+
+53
+00:02:44,792 --> 00:02:49,496
+Rust, 2.8. Imagine that with a hundred people at the same time.
+
+54
+00:02:49,876 --> 00:02:52,587
+Look at the difference to lesson 29.
+
+55
+00:02:52,587 --> 00:02:56,655
+There, NumPy was 1,000 times faster than plain Python.
+
+56
+00:02:56,655 --> 00:02:59,970
+Here, 1.7 times. Same library, same vectors.
+
+57
+00:02:59,970 --> 00:03:03,209
+Only the shape of the problem is different.
+
+58
+00:03:04,600 --> 00:03:08,729
+Now Numba. The tool that compiles a Python function.
+
+59
+00:03:08,729 --> 00:03:12,381
+Can it do this, too? Yes, and I was impressed.
+
+60
+00:03:12,381 --> 00:03:14,605
+1.4 milliseconds. Rust, 1.1.
+
+61
+00:03:14,985 --> 00:03:17,822
+So for a small walk with numbers in flat arrays,
+
+62
+00:03:17,822 --> 00:03:20,660
+Numba is nearly as fast. Without leaving Python.
+
+63
+00:03:20,660 --> 00:03:23,497
+If that's all you have, use it, and you're done.
+
+64
+00:03:23,877 --> 00:03:27,032
+So what did it cost? We had to write it differently.
+
+65
+00:03:27,032 --> 00:03:30,431
+Numba doesn't like Python's sets, or our list of groups.
+
+66
+00:03:30,431 --> 00:03:33,222
+So everything had to become arrays of numbers.
+
+67
+00:03:33,222 --> 00:03:35,771
+A row of true and false, instead of a set.
+
+68
+00:03:35,771 --> 00:03:39,109
+In the end, it looks like Rust, with Python's spelling.
+
+69
+00:03:39,489 --> 00:03:42,260
+And it compiles when the program starts.
+
+70
+00:03:42,260 --> 00:03:45,932
+1.9 seconds, every time. Unless you store the result.
+
+71
+00:03:46,312 --> 00:03:50,456
+And text, objects, a web server, or an index that many threads change?
+
+72
+00:03:50,456 --> 00:03:53,416
+That's where Numba ends. And where we needed Rust.
+
+73
+00:03:54,800 --> 00:03:57,412
+Now you may say: why write it at all?
+
+74
+00:03:57,412 --> 00:04:01,436
+There are fast libraries for this. One is called hnswlib,
+
+75
+00:04:01,436 --> 00:04:03,908
+in C++. You can use it from Python.
+
+76
+00:04:03,908 --> 00:04:08,709
+And you can give it a filter. A Python function that says yes or no.
+
+77
+00:04:09,089 --> 00:04:12,314
+Look at the picture. On the right, the fast island.
+
+78
+00:04:12,314 --> 00:04:15,034
+The walk runs there. But for each document,
+
+79
+00:04:15,034 --> 00:04:19,841
+it must ask: may this user see it? And the answer is on the left, in Python.
+
+80
+00:04:20,221 --> 00:04:22,590
+So a messenger runs over the bridge.
+
+81
+00:04:22,590 --> 00:04:26,275
+Asks the question. Waits. And runs back with the answer.
+
+82
+00:04:26,275 --> 00:04:27,986
+For every single document.
+
+83
+00:04:28,366 --> 00:04:31,902
+And here's the other way. Pack up everything the walk needs.
+
+84
+00:04:31,902 --> 00:04:34,378
+The question, and the groups of this user.
+
+85
+00:04:34,378 --> 00:04:37,266
+Send it over once. Everything happens over there.
+
+86
+00:04:37,266 --> 00:04:38,798
+And one answer comes back.
+
+87
+00:04:40,200 --> 00:04:44,872
+And measured? Without a filter, the library needs half a millisecond.
+
+88
+00:04:44,872 --> 00:04:47,986
+With our Python filter, 5.1. Ten times slower.
+
+89
+00:04:48,366 --> 00:04:51,550
+It called our function 2,659 times.
+
+90
+00:04:51,550 --> 00:04:53,188
+That's one search.
+
+91
+00:04:53,568 --> 00:04:57,254
+We timed the function alone. 430 nanoseconds.
+
+92
+00:04:57,254 --> 00:05:00,285
+Times 2,659, that's 1.1 milliseconds.
+
+93
+00:05:00,285 --> 00:05:04,298
+The rest is crossing the border, again and again.
+
+94
+00:05:04,298 --> 00:05:08,394
+And the walk is longer with a filter, as you know.
+
+95
+00:05:08,774 --> 00:05:11,370
+That's a trap that you see everywhere.
+
+96
+00:05:11,370 --> 00:05:14,853
+A fast library, and a small Python function inside.
+
+97
+00:05:14,853 --> 00:05:17,517
+A custom filter. A custom score. Apply,
+
+98
+00:05:17,517 --> 00:05:21,410
+in pandas. It looks as if the fast library does the work.
+
+99
+00:05:21,410 --> 00:05:24,689
+But in truth, Python sits in the innermost loop.
+
+100
+00:05:25,069 --> 00:05:27,224
+So when you choose a search library,
+
+101
+00:05:27,224 --> 00:05:29,798
+ask: can it check my rules on its own side?
+
+102
+00:05:29,798 --> 00:05:32,792
+If not, its speed on the website isn't your speed.
+
+103
+00:05:34,200 --> 00:05:38,729
+So Rust needs 1.1 milliseconds. Where does that go?
+
+104
+00:05:38,729 --> 00:05:43,258
+14,834 comparisons. That's 72 nanoseconds for each.
+
+105
+00:05:43,258 --> 00:05:46,722
+But we know that the math takes only 6!
+
+106
+00:05:47,102 --> 00:05:50,498
+We made a small test. Ask the same question again,
+
+107
+00:05:50,498 --> 00:05:54,573
+right away. Now most of what it needs is still in the cache.
+
+108
+00:05:54,573 --> 00:05:57,833
+Suddenly, the same walk takes 0.67 milliseconds.
+
+109
+00:05:57,833 --> 00:06:00,414
+More than a third of the time is gone.
+
+110
+00:06:00,794 --> 00:06:03,151
+So for at least a third of the time,
+
+111
+00:06:03,151 --> 00:06:07,997
+our program just waits for memory. The walk jumps through 384 megabytes of
+
+112
+00:06:07,997 --> 00:06:12,122
+vectors, and almost every jump is a surprise for the processor.
+
+113
+00:06:12,502 --> 00:06:16,226
+That's the new limit. A faster language can't help any more.
+
+114
+00:06:16,226 --> 00:06:18,708
+Only another shape can. Smaller vectors,
+
+115
+00:06:18,708 --> 00:06:22,990
+so that more fit into the cache. Or telling the processor early which
+
+116
+00:06:22,990 --> 00:06:24,108
+vector comes next.
+
+117
+00:06:24,488 --> 00:06:26,873
+And that's how optimizing feels. First,
+
+118
+00:06:26,873 --> 00:06:29,686
+the language is the limit. Then the algorithm.
+
+119
+00:06:29,686 --> 00:06:33,661
+Then the memory. You always work on the thing that's slowest now.
+
+120
+00:06:35,066 --> 00:06:39,230
+So who should walk? Plain Python is the best way to understand it.
+
+121
+00:06:39,230 --> 00:06:42,574
+I'd always write that one first. It's also your test.
+
+122
+00:06:42,574 --> 00:06:45,477
+The fast version has to give the same answers.
+
+123
+00:06:45,857 --> 00:06:48,280
+A library with a Python filter is fine,
+
+124
+00:06:48,280 --> 00:06:51,510
+if you have a thousand documents, and not a million.
+
+125
+00:06:51,890 --> 00:06:54,474
+Numba is great if the index is built once,
+
+126
+00:06:54,474 --> 00:06:55,581
+and never changes.
+
+127
+00:06:55,961 --> 00:06:57,874
+And Rust, if you have your own rules,
+
+128
+00:06:57,874 --> 00:07:00,356
+and many threads that build, search, and change.
+
+129
+00:07:00,736 --> 00:07:05,600
+We had all of that. So, Rust. But the plain Python version stays. As the judge.
+
+130
+00:07:07,000 --> 00:07:11,511
+Check yourself. A library promises 0.5 ms per search.
+
+131
+00:07:11,511 --> 00:07:15,768
+With your filter it takes 5 ms. What do you check?
+
+132
+00:07:19,648 --> 00:07:22,826
+Does the filter run in Python, once for each document?
+
+133
+00:07:23,206 --> 00:07:28,433
+Count how often it's called. Here, 2,659 times per search.
+
+134
+00:07:28,813 --> 00:07:31,274
+And then, can you send the rule over once,
+
+135
+00:07:31,274 --> 00:07:33,912
+as data? As a list of groups, or as a bitmap.
+
+136
+00:07:35,300 --> 00:07:38,884
+Remember. Cross the border once. Not ten thousand times.
+
+137
+00:07:39,264 --> 00:07:41,663
+Next, no speed at all. Next, mistakes.
+
+138
+00:07:41,663 --> 00:07:44,188
+The ones that Rust doesn't let you make,
+
+139
+00:07:44,188 --> 00:07:45,514
+and the ones it does.
+

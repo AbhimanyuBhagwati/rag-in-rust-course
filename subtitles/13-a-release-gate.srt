@@ -1,0 +1,740 @@
+1
+00:00:00,600 --> 00:00:03,532
+Software teams run tests before every release.
+
+2
+00:00:03,532 --> 00:00:05,763
+If a test fails, the release stops.
+
+3
+00:00:05,763 --> 00:00:10,225
+With a chatbot, that breaks down, because the same bot gives different
+
+4
+00:00:10,225 --> 00:00:11,373
+answers each time.
+
+5
+00:00:11,753 --> 00:00:15,422
+So how do you block bad updates, without blocking good ones at random?
+
+6
+00:00:15,802 --> 00:00:18,442
+This is the most valuable skill in this course.
+
+7
+00:00:18,442 --> 00:00:19,621
+Few teams do it well.
+
+8
+00:00:21,033 --> 00:00:23,955
+Why does the score change, if nothing changed?
+
+9
+00:00:23,955 --> 00:00:27,703
+You know it from lesson one. The model gives probabilities,
+
+10
+00:00:27,703 --> 00:00:30,498
+and we draw from them. With temperature 0.7,
+
+11
+00:00:30,498 --> 00:00:32,404
+the draw can differ each time.
+
+12
+00:00:32,784 --> 00:00:35,020
+Can't we set the temperature to zero?
+
+13
+00:00:35,020 --> 00:00:37,377
+It helps. But answers may still change,
+
+14
+00:00:37,377 --> 00:00:39,614
+because of tiny rounding differences,
+
+15
+00:00:39,614 --> 00:00:44,026
+when requests share a batch. And your users may not see temperature zero.
+
+16
+00:00:44,406 --> 00:00:47,191
+We asked 100 questions, 16 times each.
+
+17
+00:00:47,191 --> 00:00:50,636
+Here's the share of right answers per question.
+
+18
+00:00:50,636 --> 00:00:53,494
+Dark: always right. Grey: always wrong.
+
+19
+00:00:53,874 --> 00:00:58,292
+Look how steady it is. Only 4 of 100 questions changed sides.
+
+20
+00:00:58,292 --> 00:01:01,768
+The wording changes a lot. The fact rarely does.
+
+21
+00:01:03,166 --> 00:01:07,506
+First, good test questions. Grading must not add noise of its own.
+
+22
+00:01:07,506 --> 00:01:10,399
+So every question has a short, exact answer,
+
+23
+00:01:10,399 --> 00:01:13,556
+like the name of a setting. A program checks it.
+
+24
+00:01:13,936 --> 00:01:17,212
+A model wrote the questions from documentation pages.
+
+25
+00:01:17,212 --> 00:01:20,055
+Then three filters. The bot must get it right,
+
+26
+00:01:20,055 --> 00:01:23,578
+when it's handed the page. So the question is answerable.
+
+27
+00:01:23,958 --> 00:01:26,181
+It must get it wrong, without the page.
+
+28
+00:01:26,181 --> 00:01:28,746
+So the answer isn't just known from training.
+
+29
+00:01:28,746 --> 00:01:31,425
+And the answer must not be inside the question.
+
+30
+00:01:31,805 --> 00:01:34,686
+Each filter removes a kind of useless question.
+
+31
+00:01:34,686 --> 00:01:37,321
+What's left tests the thing you care about.
+
+32
+00:01:37,321 --> 00:01:40,018
+Does the system find and use the right page?
+
+33
+00:01:40,398 --> 00:01:42,539
+And you should read them. All of them.
+
+34
+00:01:42,539 --> 00:01:44,736
+We did. About a dozen were a bit vague.
+
+35
+00:01:44,736 --> 00:01:46,201
+We kept them, and said so.
+
+36
+00:01:47,600 --> 00:01:51,930
+Now the rule everyone starts with. If the new version scores lower, block it.
+
+37
+00:01:52,310 --> 00:01:55,543
+Let's test the rule itself. Take the same bot twice.
+
+38
+00:01:55,543 --> 00:01:58,900
+Nothing changed. This is how the difference is spread,
+
+39
+00:01:58,900 --> 00:02:01,014
+computed from our real pass rates.
+
+40
+00:02:01,394 --> 00:02:04,728
+In 34 percent of the cases, the second run is lower,
+
+41
+00:02:04,728 --> 00:02:09,024
+by pure luck. So this rule blocks about one in three good releases.
+
+42
+00:02:09,024 --> 00:02:12,936
+People will start to ignore it. And then it protects nothing.
+
+43
+00:02:13,316 --> 00:02:16,636
+So, allow a drop of two. Now it's under 2 percent.
+
+44
+00:02:16,636 --> 00:02:19,092
+Better. But here's a less steady bot,
+
+45
+00:02:19,092 --> 00:02:23,342
+one without clear instructions. The same rule blocks 18 percent.
+
+46
+00:02:23,722 --> 00:02:25,921
+A fixed allowance has no error rate.
+
+47
+00:02:25,921 --> 00:02:28,486
+It depends on how noisy your bot is today.
+
+48
+00:02:28,486 --> 00:02:29,952
+That's the core problem.
+
+49
+00:02:31,366 --> 00:02:34,498
+There are two ways to be wrong. Block a good release.
+
+50
+00:02:34,498 --> 00:02:36,862
+That's a false alarm. Or ship a bad one.
+
+51
+00:02:36,862 --> 00:02:40,113
+That's a miss. Every rule trades one against the other.
+
+52
+00:02:40,493 --> 00:02:43,276
+So let's use the sign test from lesson five.
+
+53
+00:02:43,276 --> 00:02:45,679
+Count only the questions that changed.
+
+54
+00:02:45,679 --> 00:02:49,474
+And block if the losses beat what luck allows, at 5 percent.
+
+55
+00:02:49,854 --> 00:02:53,068
+It's safe. It never blocked our unchanged bot.
+
+56
+00:02:53,068 --> 00:02:57,400
+But it's almost blind. We removed 10 percent of the documents,
+
+57
+00:02:57,400 --> 00:03:01,034
+as if a sync had failed. The pass rate really falls,
+
+58
+00:03:01,034 --> 00:03:05,086
+by 3.2 points. The test caught it 1.7 percent of the time.
+
+59
+00:03:05,466 --> 00:03:07,619
+Why? To be sure from a single pass,
+
+60
+00:03:07,619 --> 00:03:10,142
+you need at least five losses and no win.
+
+61
+00:03:10,142 --> 00:03:13,095
+One half to the power of five, that's 3 percent.
+
+62
+00:03:13,095 --> 00:03:16,048
+A drop of three questions can never convince it.
+
+63
+00:03:17,433 --> 00:03:19,756
+Now think about those steady questions.
+
+64
+00:03:19,756 --> 00:03:23,688
+Here are the real numbers, for the version with missing documents.
+
+65
+00:03:23,688 --> 00:03:25,952
+Some questions that were always right,
+
+66
+00:03:25,952 --> 00:03:27,204
+are now always wrong.
+
+67
+00:03:27,584 --> 00:03:30,773
+Ask once, and you see one loss. It could be luck.
+
+68
+00:03:30,773 --> 00:03:33,637
+Ask five times before, and five times after.
+
+69
+00:03:33,637 --> 00:03:36,240
+Five out of five, then zero out of five.
+
+70
+00:03:36,240 --> 00:03:37,802
+That isn't luck anymore.
+
+71
+00:03:38,182 --> 00:03:41,857
+A single pass can't tell a broken question from a moody one.
+
+72
+00:03:41,857 --> 00:03:43,878
+Repeats can. That's the key idea.
+
+73
+00:03:44,258 --> 00:03:48,423
+Notice, we don't add questions. New questions cost people time.
+
+74
+00:03:48,423 --> 00:03:50,936
+Asking again costs only computer time.
+
+75
+00:03:52,333 --> 00:03:55,051
+How sure are we, exactly? Think of cards.
+
+76
+00:03:55,051 --> 00:03:57,569
+One question. Ten answers: five right,
+
+77
+00:03:57,569 --> 00:03:59,757
+five wrong. Write each on a card.
+
+78
+00:04:00,137 --> 00:04:04,536
+If nothing changed, it doesn't matter which version an answer came from.
+
+79
+00:04:04,536 --> 00:04:07,774
+So shuffle the ten cards, and deal five to each side.
+
+80
+00:04:08,154 --> 00:04:12,506
+How often do all five right answers land on the old side?
+
+81
+00:04:12,506 --> 00:04:16,400
+There are 252 ways to choose five cards out of ten.
+
+82
+00:04:16,400 --> 00:04:19,760
+Only one of them does that. So, 0.4 percent.
+
+83
+00:04:20,140 --> 00:04:22,348
+That's a p-value, computed exactly,
+
+84
+00:04:22,348 --> 00:04:25,250
+with no assumption about normal distributions.
+
+85
+00:04:25,250 --> 00:04:28,910
+It's called a permutation test. If you remember the cards,
+
+86
+00:04:28,910 --> 00:04:30,550
+you can always rebuild it.
+
+87
+00:04:30,930 --> 00:04:33,895
+And a question that's always right on both sides?
+
+88
+00:04:33,895 --> 00:04:37,949
+Every shuffle looks the same. It adds no information, and no noise.
+
+89
+00:04:39,333 --> 00:04:42,318
+With many questions, do the same for each one,
+
+90
+00:04:42,318 --> 00:04:46,860
+and add them up. The number of right answers that land on the old side
+
+91
+00:04:46,860 --> 00:04:49,456
+follows the hypergeometric distribution.
+
+92
+00:04:49,456 --> 00:04:52,052
+That's this line. Ways for the old side,
+
+93
+00:04:52,052 --> 00:04:54,842
+times ways for the new side, over all ways.
+
+94
+00:04:55,222 --> 00:04:59,557
+Then combine the questions. If question one gives two points with some
+
+95
+00:04:59,557 --> 00:05:01,848
+chance, and question two gives three,
+
+96
+00:05:01,848 --> 00:05:04,201
+you get five with the product of both.
+
+97
+00:05:04,201 --> 00:05:08,598
+Sum over all ways to get there. That's called a convolution. Two loops.
+
+98
+00:05:08,978 --> 00:05:13,865
+At the end, read off the answer. How likely is a total as high as ours,
+
+99
+00:05:13,865 --> 00:05:17,857
+or higher? The result is exact, and it takes microseconds.
+
+100
+00:05:17,857 --> 00:05:19,922
+No simulation, no random seed.
+
+101
+00:05:21,333 --> 00:05:23,930
+Five passes cost a thousand model calls.
+
+102
+00:05:23,930 --> 00:05:26,981
+If the update is terrible, we'd know after one.
+
+103
+00:05:26,981 --> 00:05:29,383
+So we'd like to look after each pass,
+
+104
+00:05:29,383 --> 00:05:30,357
+and stop early.
+
+105
+00:05:30,737 --> 00:05:34,388
+But careful. This is the most common cheat in A B testing.
+
+106
+00:05:34,388 --> 00:05:38,164
+People look every day, and stop when the number turns green.
+
+107
+00:05:38,164 --> 00:05:40,430
+Each look is another lottery ticket.
+
+108
+00:05:40,430 --> 00:05:44,710
+With five looks at 5 percent, your real error is much higher than 5.
+
+109
+00:05:45,090 --> 00:05:47,373
+The fix is simple. Split the budget.
+
+110
+00:05:47,373 --> 00:05:51,686
+Five looks, one percent each. The total can never be more than five.
+
+111
+00:05:51,686 --> 00:05:54,413
+It's called the union bound, or Bonferroni.
+
+112
+00:05:54,793 --> 00:05:58,633
+Is it wasteful? A little. It's also impossible to get wrong.
+
+113
+00:05:58,633 --> 00:06:02,089
+And a rule your whole team understands is worth a lot.
+
+114
+00:06:03,500 --> 00:06:06,373
+There's a more elegant way, and it's getting popular.
+
+115
+00:06:06,373 --> 00:06:07,404
+Testing by betting.
+
+116
+00:06:07,784 --> 00:06:10,524
+Start with one dollar. Before each question,
+
+117
+00:06:10,524 --> 00:06:13,700
+bet a part of your money that the old version wins.
+
+118
+00:06:13,700 --> 00:06:16,939
+Old right, new wrong: you gain. The other way round:
+
+119
+00:06:16,939 --> 00:06:19,368
+you lose. Same result: nothing happens.
+
+120
+00:06:19,748 --> 00:06:23,137
+If the new version isn't worse, this is a fair game,
+
+121
+00:06:23,137 --> 00:06:26,135
+or a bad one. Nobody gets rich in a fair game.
+
+122
+00:06:26,135 --> 00:06:29,850
+The chance to ever reach 20 dollars is at most one in 20.
+
+123
+00:06:29,850 --> 00:06:31,545
+That's Ville's inequality.
+
+124
+00:06:31,925 --> 00:06:35,559
+So if you reach 20, block. You can look after every answer,
+
+125
+00:06:35,559 --> 00:06:37,960
+forever, and the 5 percent still holds.
+
+126
+00:06:37,960 --> 00:06:39,008
+That's beautiful.
+
+127
+00:06:39,388 --> 00:06:43,620
+But in our test, it caught the small drop only 60 percent of the time.
+
+128
+00:06:43,620 --> 00:06:47,611
+It treats each draw as new, and forgets that it has asked the same
+
+129
+00:06:47,611 --> 00:06:50,332
+question before. Elegant isn't always better.
+
+130
+00:06:51,733 --> 00:06:56,279
+Here's the comparison. Across, how much worse the update really is.
+
+131
+00:06:56,279 --> 00:07:01,300
+Up, how often each rule blocks it. Each point is 4,000 simulated releases,
+
+132
+00:07:01,300 --> 00:07:02,997
+from measured pass rates.
+
+133
+00:07:03,377 --> 00:07:07,198
+One careful pass, in grey. Blind, until the damage is huge.
+
+134
+00:07:07,198 --> 00:07:08,817
+Betting is in the middle.
+
+135
+00:07:09,197 --> 00:07:14,763
+Up to five passes, the thick line. It catches the 3 point drop 95 percent
+
+136
+00:07:14,763 --> 00:07:17,736
+of the time. And with an unchanged bot,
+
+137
+00:07:17,736 --> 00:07:22,082
+it's wrong in 0.8 percent. With the less steady bot, 1.6.
+
+138
+00:07:22,462 --> 00:07:27,143
+And it costs less than it seems. A big failure stops after one pass.
+
+139
+00:07:27,143 --> 00:07:29,140
+200 calls, about two minutes.
+
+140
+00:07:30,533 --> 00:07:33,900
+Simulation is not reality. So we ran the real gate,
+
+141
+00:07:33,900 --> 00:07:36,872
+with fresh answers. The unchanged bot passed,
+
+142
+00:07:36,872 --> 00:07:40,504
+three out of three. Three harmful updates were blocked,
+
+143
+00:07:40,504 --> 00:07:41,626
+nine out of nine.
+
+144
+00:07:42,006 --> 00:07:44,949
+Then something interesting. We rewrote the prompt.
+
+145
+00:07:44,949 --> 00:07:47,597
+Same meaning, nicer words. Every reader said,
+
+146
+00:07:47,597 --> 00:07:50,540
+harmless. The gate blocked it, three out of three.
+
+147
+00:07:50,920 --> 00:07:53,796
+We don't know the true pass rate of that version.
+
+148
+00:07:53,796 --> 00:07:56,145
+But that's exactly why you build a gate.
+
+149
+00:07:56,145 --> 00:07:58,258
+A prompt is code. Test it like code.
+
+150
+00:07:58,638 --> 00:08:02,995
+And how does it stop a release? The program ends with an exit code.
+
+151
+00:08:02,995 --> 00:08:08,068
+Zero, ship. One, block. Every deployment system in the world understands that.
+
+152
+00:08:09,466 --> 00:08:13,520
+So, the decision. Any drop, is a coin flip with a meeting attached.
+
+153
+00:08:13,900 --> 00:08:17,057
+A fixed allowance works, until your bot gets less steady.
+
+154
+00:08:17,437 --> 00:08:19,784
+One careful pass is safe, and blind.
+
+155
+00:08:20,164 --> 00:08:23,815
+Betting is the most flexible. I'd use it for live traffic,
+
+156
+00:08:23,815 --> 00:08:26,649
+where answers arrive one by one, without end.
+
+157
+00:08:27,029 --> 00:08:30,712
+Repeating with the shuffle test uses the structure we have.
+
+158
+00:08:30,712 --> 00:08:32,960
+The same questions, again and again.
+
+159
+00:08:33,340 --> 00:08:37,944
+I chose that one. One honest note: I added it after seeing how the others
+
+160
+00:08:37,944 --> 00:08:40,908
+did. Its limits come from the 5 percent budget,
+
+161
+00:08:40,908 --> 00:08:42,044
+and weren't tuned.
+
+162
+00:08:43,433 --> 00:08:46,996
+Check yourself. How would you test a chatbot before each release?
+
+163
+00:08:50,876 --> 00:08:54,680
+I'd start with a hundred fixed questions with clear answers.
+
+164
+00:08:54,680 --> 00:08:57,660
+From real usage if I can, and read by a person.
+
+165
+00:08:58,040 --> 00:09:01,249
+Run the old and the new version on the same questions,
+
+166
+00:09:01,249 --> 00:09:04,696
+several times each, and compare with a paired, exact test.
+
+167
+00:09:05,076 --> 00:09:07,332
+I'd fix the false alarm rate first.
+
+168
+00:09:07,332 --> 00:09:11,781
+Say, 5 percent. Then I'd measure how small a drop we can still catch,
+
+169
+00:09:11,781 --> 00:09:13,716
+and tell the team that number.
+
+170
+00:09:14,096 --> 00:09:17,138
+Then connect it to the deployment with an exit code.
+
+171
+00:09:17,138 --> 00:09:20,240
+And list the questions that broke, so people can act.
+
+172
+00:09:21,633 --> 00:09:24,331
+Check yourself. Your answers are long text.
+
+173
+00:09:24,331 --> 00:09:25,900
+No exact match. Now what?
+
+174
+00:09:29,780 --> 00:09:32,009
+Break quality into yes or no checks.
+
+175
+00:09:32,009 --> 00:09:34,858
+Is this fact in the answer? Is there a source?
+
+176
+00:09:34,858 --> 00:09:38,078
+That's easier to judge than a grade from one to ten.
+
+177
+00:09:38,458 --> 00:09:41,134
+Then use a language model as the judge.
+
+178
+00:09:41,134 --> 00:09:44,565
+But grade the judge first. Compare it with people,
+
+179
+00:09:44,565 --> 00:09:46,074
+on about 200 examples.
+
+180
+00:09:46,454 --> 00:09:49,651
+A judge makes mistakes too, and that adds noise.
+
+181
+00:09:49,651 --> 00:09:53,580
+So repeat, and always use the same judge for both versions.
+
+182
+00:09:54,966 --> 00:09:57,292
+Remember. Decide your error rate first.
+
+183
+00:09:57,292 --> 00:09:59,916
+Then repeat the questions, not the argument.
+
+184
+00:10:00,296 --> 00:10:03,519
+All five projects are done. Next, the engine room.
+
+185
+00:10:03,519 --> 00:10:06,226
+How Rust makes all of this small and fast.
+

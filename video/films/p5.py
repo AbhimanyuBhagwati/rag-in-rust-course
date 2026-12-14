@@ -1,0 +1,69 @@
+from film import *
+import random
+R = ROOT / "projects/5-evals/results"; S = json.loads((R / "simulate.json").read_text()); PO = json.loads((R / "pool.json").read_text()); Q = json.loads((R / "questions.json").read_text()); GATE = [g for g in (json.loads(l) for l in (R / "gate.jsonl").read_text().splitlines() if l.strip()) if "rule" in g] if (R / "gate.jsonl").exists() else []
+p0 = lambda v: f"{v:.0f}"; GR = "#a9b1bc"; V = VIOLET; same, loose = S[0], S[-1]; QI = 84; get = lambda n: next(r for r in S if r["update"] == n); PP = {v["config"]["name"]: v["pass"] for v in PO}
+base = PP["baseline"]; NS = len(base[0]); flip = lambda p: sum(0 < sum(x) < NS for x in p); runs = [sum(x[k] for x in base) for k in range(NS)]; ten, big = get("10% of docs missing"), get("25% of docs missing")
+def grid(g, x, y, res, a, t, t0, sz=42, gap=52, cols=(BAD, GOOD)):
+    for i, v in enumerate(res): k = ramp(t, t0 + i * .012, .15) * a; g.box(x + i % 10 * gap, y + i // 10 * gap, sz, sz, cols[int(v)], k, 8)
+def tries(g, x, y, res, t, t0, r=26, gap=76, step=.22):
+    for i, v in enumerate(res): g.mark(x + i * gap, y, v, r, ramp(t, t0 + i * step, .2))
+# ------------------------------------------------------------------ part 1
+A = Film("5a-test-the-bot-before-release", "How to stop a chatbot update that makes answers worse", V, "af_sarah")
+A.opening("Evals, part 1", "How to stop a chatbot update that makes answers worse", "You improve your company's chatbot. A new prompt. A faster search. How do you know you didn't break it?")
+@A.scene("A good habit is to keep a hundred questions with known answers. Before every release, ask them all. If the score drops, block the update.", "Sounds simple. But a chatbot doesn't give exactly the same answer every time.", f"We asked the same bot the same hundred questions, again and again. The scores were {', '.join(map(str, runs[:4]))} and {runs[4]}. Nothing had changed.")
+def _(g, t, b):
+    g.title("One hundred questions, before every release"); n = 0 if t < b[2] + 3 else min(4, int((t - b[2] - 3) / .9)); grid(g, 140, 270, [x[n] for x in base], 1, t if n == 0 else 99, .6)
+    for i in range(5): a = ramp(t, b[2] + 3 + i * .9); g.text(820, 330 + i * 92, f"Run {i + 1}", 36, "medium", MUTED, a); g.text(1090, 334 + i * 92, f"{runs[i]}", 60, "bold", INK, a, "r"); g.text(1105, 334 + i * 92, "right", 34, "medium", MUTED, a)
+    g.text(820, 810, "Same bot. Same questions.", 38, "demi", INK, ramp(t, b[2] + 8))
+@A.scene("So what happens if you block on any drop? We replayed thousands of releases where the new version was identical to the old one.", f"That rule blocked {p0(same['any'])} percent of them. More than one in three, for no reason.", "People learn to ignore an alarm like that. Then a real problem walks right past.")
+def _(g, t, b):
+    g.title("Rule: block on any drop", "The new version is identical to the old one"); r = random.Random(1); f = [i < round(.6 * same["any"]) for i in range(60)]; r.shuffle(f)
+    for i, v in enumerate(f): k = ramp(t, b[0] + 4 + i * .04, .2); x, y = 140 + i % 15 * 82, 280 + i // 15 * 110; g.box(x, y, 66, 84, WHITE, k, 10, None, 0, True); g.mark(x + 33, y + 42, not v, 18, ramp(t, b[1] + i * .02, .2))
+    g.text(1440, 420, f"{p0(same['any'])}%", 130, "bold", BAD, ramp(t, b[1] + .6)); g.wrap(1445, 480, "of identical versions blocked by chance", 32, 330, 1.35, "medium", MUTED, ramp(t, b[1] + .6))
+@A.scene("You could allow a little slack. Say, a drop of up to two questions is fine.", f"For this steady bot, that works. Only {p0(same['drop2'])} percent false alarms. But then we tried a bot with a looser prompt, whose answers vary more. The same rule blocked {p0(loose['drop2'])} percent.", "So the rule is only safe until your bot changes. And changing the bot is the whole point.")
+def _(g, t, b): g.title("Rule: allow a drop of two", "Identical versions blocked by mistake"); g.bars(140, 320, 1400, [("Steady bot", same["drop2"], GR), ("Looser bot", loose["drop2"], BAD)], t, [b[1] + 2, b[1] + 11], 40, 116, "{:.0f}%", 320, 64, 38)
+@A.scene("Here is a better idea. Ask the same questions again.", "If a question goes wrong once, it could be luck. But if the old version got it right five times out of five, and the new one gets it wrong five times out of five, that isn't luck.", "So we ask all hundred questions, up to five times, and look after each round. The moment it's clear that the new version is worse, we stop and block it.")
+def _(g, t, b):
+    g.title("One question, five tries"); g.text(140, 370, "Old version", 40, "demi", INK, ramp(t, b[0] + .3)); tries(g, 460, 356, [1] * 5, t, b[1] + 4); g.text(140, 490, "New version", 40, "demi", INK, ramp(t, b[0] + .3)); tries(g, 460, 476, [0] * 5, t, b[1] + 7.2); g.text(920, 430, "Not luck", 56, "bold", BAD, ramp(t, b[1] + 10))
+    for i in range(5): a = ramp(t, b[2] + .8 + i * .5); on = t < b[2] + 6 or i < 2; g.card(140 + i * 250, 650, 220, 110, f"Round {i + 1}", "", a * (1 if on else .25), None, 34)
+    z = ramp(t, b[2] + 6.4); g.chip(140 + 250 + 110, 785, "Clear? Stop and block.", BAD, z, 32, True, "c")
+@A.scene(f"We tested it with an update that had quietly lost a tenth of its documents. The true score fell by just {p0(ten['drop'])} points.", f"One careful round caught it {p0(ten['paired'])} percent of the time. Up to five rounds caught it {p0(ten['early'])} percent of the time.", f"False alarms stayed at about {p0(same['early'])} percent. And when a quarter of the documents went missing, it usually stopped after the first round.")
+def _(g, t, b):
+    g.title("A tenth of the documents go missing", "How often each rule blocks the release"); g.bars(140, 320, 1400, [("One careful round", ten["paired"], GR), ("Up to five rounds", ten["early"], V)], t, [b[1] + .5, b[1] + 5], 100, 100, label=430, h=60, size=36); a = ramp(t, b[2]); g.text(140, 640, "Identical version blocked by mistake", 34, "demi", INK, a); g.bars(140, 672, 1400, [("Up to five rounds", same["early"], V)], t, [b[2] + .8], 100, 92, "{:.1f}%", 430, 60, 36)
+A.ending("One wrong answer can be luck. Five in a row is a message.", "Part 2 shows how the test works, and what it costs.", "So don't just ask whether the score dropped. Ask again, until you are sure.")
+# ------------------------------------------------------------------ part 2
+B = Film("5b-choosing-a-release-rule", "Choosing a release rule you can trust", V, "af_sarah")
+B.opening("Evals, part 2", "Choosing a release rule you can trust", "In part one, we saw that asking the same questions again makes a release test far more reliable. Here is how the test works, what we compared it with, and what it costs.")
+@B.scene("First, the questions. Ours are about the documentation of v L L M, a program that runs AI models. Each has one short, exact answer, like the name of a setting.", "We kept a question only if the AI gets it right when it sees the page, and gets it wrong when it doesn't. So the question really tests the search.", "And a simple text match does the grading. If an AI did the grading, its own mistakes would add more noise.")
+def _(g, t, b):
+    g.title("A good question has one exact answer"); q = Q[QI]; g.box(140, 280, 1640, 200, WHITE, ramp(t, .4), 18, None, 0, True); g.wrap(180, 350, q["question"], 38, 1560, 1.35, "medium", INK, ramp(t, .4)); g.chip(180, 520, q["key"], V, ramp(t, b[0] + 7), 34)
+    for i, (n, s) in enumerate((("Right when the AI sees the page", b[1] + 1.5), ("Wrong when it doesn’t", b[1] + 4), ("Graded by exact text match", b[2] + .5))): a = ramp(t, s); g.mark(162, 680 + i * 78, True, 20, a); g.text(204, 692 + i * 78, n, 36, "medium", INK, a)
+kind = lambda p: sorted((0 if sum(x) == NS else 1 if sum(x) == 0 else 2) for x in p); LP = PP["prompt loses its rules"]
+@B.scene(f"Then we asked the same bot every question {NS} times. Most questions always end the same way. Only {flip(base)} of the hundred were sometimes right and sometimes wrong.", f"But take the instructions out of the prompt, and {flip(LP)} of them start to flip. The wording of a prompt changes how steady your test is.")
+def _(g, t, b):
+    g.title("Some questions flip", f"Each square is one question, asked {NS} times"); C = (GOOD, "#c3cad3", YELLOW); grid(g, 140, 330, kind(base), 1, t, .6, 42, 52, C); g.text(140, 300, "Normal prompt", 32, "demi", INK, ramp(t, .5)); a = ramp(t, b[1]); g.text(800, 300, "Prompt without instructions", 32, "demi", INK, a); grid(g, 800, 330, kind(LP), a, t, b[1] + .3, 42, 52, C)
+    for i, (n, c) in enumerate((("always right", C[0]), ("always wrong", C[1]), ("flips", C[2]))): z = ramp(t, 1 + i * .3); g.box(1440, 420 + i * 70, 40, 40, c, z, 8); g.text(1500, 452 + i * 70, n, 34, "medium", INK, z)
+@B.scene("The test itself is like shuffling cards. Take one question. Five tries with the old version, and five with the new one. Say we end up with five right and five wrong.", "If nothing changed, the right answers should land on either side at random, like shuffled cards. All five landing on the old side happens once in two hundred and fifty-two shuffles.", "The test adds up that kind of surprise over all hundred questions. If the total is too surprising, it blocks. A question that never flips, in either version, adds nothing.")
+def _(g, t, b):
+    g.title("Would a shuffle do this?"); sh = t > b[1] and t < b[1] + 5.2; r = random.Random(int((t - b[1]) / .45)) if sh else None; o = [1] * 5 + [0] * 5
+    if sh: r.shuffle(o)
+    a = ramp(t, .4); g.box(140, 300, 720, 230, WHITE, a, 18, None, 0, True); g.box(920, 300, 720, 230, WHITE, a, 18, None, 0, True); g.text(500, 360, "Old version", 34, "demi", INK, a, "c"); g.text(1280, 360, "New version", 34, "demi", INK, a, "c")
+    for i, v in enumerate(o): g.mark((250 if i < 5 else 1030) + i % 5 * 125, 450, bool(v), 42, ramp(t, b[0] + 2.5 + i * .25, .2) if not sh else 1)
+    z = ramp(t, b[1] + 5.5); g.text(140, 690, "1 in 252", 100, "bold", V, z); g.text(140, 750, "chance, if nothing had changed", 34, "medium", MUTED, z); z = ramp(t, b[2]); g.text(920, 690, "× 100 questions", 64, "bold", INK, z); g.text(920, 750, "block if the total is too surprising", 34, "medium", MUTED, z)
+@B.scene("We compared it with other rules on identical versions, where every block is a mistake. Simple rules depend on how steady the bot is. The repeated test stays under five percent for both.", f"Then on an update that is {p0(ten['drop'])} points worse. One careful round almost never sees it. Up to five rounds catches it {p0(ten['early'])} percent of the time.", f"We also tried a method that keeps score like a bet, one random question at a time. It's clever, and it spots big failures with fewer questions. But with the same budget, it caught this small one only {p0(ten['betting'])} percent of the time.")
+def _(g, t, b):
+    g.title("The rules side by side"); X = [("Block on any drop", "any"), ("Allow a drop of two", "drop2"), ("One careful round", "paired"), ("Betting score", "betting"), ("Up to five rounds", "early")]; H = [("Steady bot,", "false alarms"), ("Loose bot,", "false alarms"), (f"{p0(ten['drop'])}-point drop,", "caught")]
+    for j, (h1, h2) in enumerate(H): a = ramp(t, b[0] + 1 if j < 2 else b[1]); g.text(900 + j * 340, 270, h1, 32, "demi", INK, a, "c"); g.text(900 + j * 340, 310, h2, 32, "demi", INK, a, "c")
+    for i, (n, k) in enumerate(X):
+        a = ramp(t, (b[0] + 1.5 + i * .4) if k != "betting" else b[2]); y = 400 + i * 100; g.text(140, y + 14, n, 38, "demi" if k == "early" else "medium", INK, a); g.line(140, y + 46, 1740, y + 46, "#dfe3e8", 2, a)
+        for j, w in enumerate((same, loose, ten)): v = w[k]; z = a * (1 if j < 2 else ramp(t, b[1] + .5)); ok = v <= 5 if j < 2 else v > 90; g.text(900 + j * 340, y + 16, f"{v:.0f}%" if v >= 1 or v == 0 else "<1%", 46, "bold", INK if ok else BAD, z, "c")
+    g.text(140, 915, "Red: more than 5% false alarms, or misses more than 10% of bad updates", 26, "medium", MUTED, ramp(t, b[1] + 1))
+@B.scene(f"What does it cost? Five rounds for both versions is a thousand model calls. A bad failure stops after the first round, two hundred calls. Our {p0(ten['drop'])}-point drop took about {p0(round(ten['early_calls'], -1))} on average.", "But when the update is fine, it runs all five rounds. That's the price of being sure.")
+def _(g, t, b): g.title("Quick to say no, slower to say yes", "Model calls needed, on average"); g.bars(140, 330, 1450, [(f"{p0(big['drop'])}-point drop", big["early_calls"], V), (f"{p0(ten['drop'])}-point drop", ten["early_calls"], V), ("No change", same["early_calls"], GR)], t, [b[0] + 5, b[0] + 9, b[1]], 1000, 120, "{:,.0f}", 380, 64, 38)
+@B.scene("In practice, it's one command in your release process. It exits with an error when the update is worse, so the deployment stops. And it lists the questions that broke.", "It's written in Rust, and the AI runs locally, so it needs no cloud service.")
+def _(g, t, b):
+    g.title("One command in the release process"); a = ramp(t, .4); g.box(140, 280, 1640, 440, "#16181d", a, 18); x = next((v for v in GATE if v["rule"] == "passes" and v["decision"] == "BLOCK" and "10%" in v["update"]), None) or next((v for v in GATE if v["decision"] == "BLOCK"), None)
+    L = ["$ evalgate gate --candidate new-version.json"] + ([f"update        {x['update']}", f"decision      {x['decision']}", f"rounds        {x['passes']} of 5", f"broken        {x['newly_wrong_questions']} questions", "exit code     1"] if x else [])
+    for i, l in enumerate(L): g.text(190, 350 + i * 64, l, 36, "regular", "#ff9a8f" if "BLOCK" in l else "#dbe4ee", ramp(t, b[0] + .8 + i * .9), fam="Menlo")
+B.ending("Ask again, shuffle, and stop when it’s clear.", "Code, data and paper: projects/5-evals", "Two limits to remember. The test only knows about the questions you give it. And passing means no problem was found, not that there is none. The paper and all the code are in the project folder.")
+films = [A, B]

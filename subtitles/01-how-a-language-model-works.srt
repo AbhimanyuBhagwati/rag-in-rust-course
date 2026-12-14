@@ -1,0 +1,504 @@
+1
+00:00:00,600 --> 00:00:04,437
+Welcome to the course. I'm going to teach you everything we built,
+
+2
+00:00:04,437 --> 00:00:05,890
+in full technical detail.
+
+3
+00:00:06,270 --> 00:00:09,662
+This first lesson opens the box called a language model.
+
+4
+00:00:10,042 --> 00:00:13,029
+We start from zero. You only need to know how to code.
+
+5
+00:00:14,433 --> 00:00:17,623
+A language model does one job. It reads some text,
+
+6
+00:00:17,623 --> 00:00:21,323
+and gives every possible next piece of text a probability.
+
+7
+00:00:21,704 --> 00:00:24,909
+Here is our own model, a small one called Qwen.
+
+8
+00:00:24,909 --> 00:00:27,569
+After the words, I called my insurance,
+
+9
+00:00:27,569 --> 00:00:31,389
+it gives 74 percent to company, and 11 percent to agent.
+
+10
+00:00:31,769 --> 00:00:34,928
+To write a sentence, pick one, add it to the text,
+
+11
+00:00:34,928 --> 00:00:37,771
+and run the model again. One piece at a time.
+
+12
+00:00:37,771 --> 00:00:40,046
+That loop is all that generation is.
+
+13
+00:00:41,433 --> 00:00:45,474
+The pieces are called tokens. A tokenizer cuts text into them,
+
+14
+00:00:45,474 --> 00:00:47,300
+and each token has a number.
+
+15
+00:00:47,680 --> 00:00:50,907
+Common words are one token. Rare words are cut up.
+
+16
+00:00:50,907 --> 00:00:52,650
+Indemnification takes four.
+
+17
+00:00:53,030 --> 00:00:57,501
+Look at the money amount. Our model splits every digit into its own token.
+
+18
+00:00:57,501 --> 00:01:01,308
+So a table full of numbers costs far more tokens than it seems.
+
+19
+00:01:01,688 --> 00:01:03,789
+You'll meet this again in lesson six,
+
+20
+00:01:03,789 --> 00:01:06,573
+where we count digits one by one to size a chunk.
+
+21
+00:01:06,953 --> 00:01:10,732
+Tokens are what you pay for, and what fills the model's window.
+
+22
+00:01:10,732 --> 00:01:13,972
+A rough rule for English is four characters per token.
+
+23
+00:01:15,366 --> 00:01:20,049
+A model can't multiply words, so each token number picks a row from a big
+
+24
+00:01:20,049 --> 00:01:22,423
+table. That row is a list of numbers,
+
+25
+00:01:22,423 --> 00:01:24,540
+called a vector, or an embedding.
+
+26
+00:01:24,920 --> 00:01:31,440
+Our model has 151,936 rows, and each row holds 2,560 numbers.
+
+27
+00:01:31,440 --> 00:01:35,288
+The numbers are learned in training.
+
+28
+00:01:35,668 --> 00:01:40,276
+After this step, text is gone. Everything else is matrix math on vectors.
+
+29
+00:01:41,666 --> 00:01:44,572
+Now the big idea, attention. Take this sentence.
+
+30
+00:01:44,572 --> 00:01:48,024
+The word bank appears twice, with two different meanings.
+
+31
+00:01:48,404 --> 00:01:52,159
+So each token looks at the others, and mixes in what it needs.
+
+32
+00:01:52,159 --> 00:01:55,308
+These lines are real weights from one of our models.
+
+33
+00:01:55,308 --> 00:01:57,065
+Thicker means more attention.
+
+34
+00:01:57,445 --> 00:01:59,637
+The first bank looks mostly at river,
+
+35
+00:01:59,637 --> 00:02:02,778
+and at flooded. So its new vector leans toward water.
+
+36
+00:02:03,158 --> 00:02:07,041
+The second bank looks at raised. So its new vector leans toward money.
+
+37
+00:02:07,421 --> 00:02:10,517
+Same word going in. Two different vectors coming out.
+
+38
+00:02:10,517 --> 00:02:12,328
+That's what attention buys you.
+
+39
+00:02:13,733 --> 00:02:16,133
+Here's the formula. You will be asked for it,
+
+40
+00:02:16,133 --> 00:02:17,573
+so let's earn every symbol.
+
+41
+00:02:17,953 --> 00:02:21,557
+From each token's vector, the model makes three new ones.
+
+42
+00:02:21,557 --> 00:02:23,960
+A query: what am I looking for? A key:
+
+43
+00:02:23,960 --> 00:02:26,742
+what do I offer? A value: what do I pass on?
+
+44
+00:02:27,122 --> 00:02:31,119
+Multiply queries with keys. Each pair of tokens gets one score.
+
+45
+00:02:31,119 --> 00:02:34,354
+A high score means, this is what I was looking for.
+
+46
+00:02:34,734 --> 00:02:38,724
+Softmax turns each row of scores into weights that add up to one.
+
+47
+00:02:39,104 --> 00:02:42,739
+Then each token takes the weighted average of all the values.
+
+48
+00:02:42,739 --> 00:02:44,586
+That average is its new vector.
+
+49
+00:02:44,966 --> 00:02:48,091
+And the square root? It keeps the scores small.
+
+50
+00:02:48,091 --> 00:02:52,279
+d is the length of a key. Long vectors give large dot products,
+
+51
+00:02:52,279 --> 00:02:55,071
+softmax then puts everything on one token,
+
+52
+00:02:55,071 --> 00:02:56,401
+and training stalls.
+
+53
+00:02:57,800 --> 00:02:59,935
+And here it is in our own Rust code.
+
+54
+00:02:59,935 --> 00:03:03,197
+This is the encoder we wrote for the embedding project.
+
+55
+00:03:03,577 --> 00:03:05,840
+Three linear layers make the queries,
+
+56
+00:03:05,840 --> 00:03:09,878
+the keys and the values. The helper splits each vector into heads,
+
+57
+00:03:09,878 --> 00:03:12,570
+so twelve small attentions run side by side,
+
+58
+00:03:12,570 --> 00:03:15,140
+each free to look for something different.
+
+59
+00:03:15,520 --> 00:03:18,570
+This line multiplies queries with keys, and scales.
+
+60
+00:03:18,950 --> 00:03:23,224
+Here the mask is added. It puts a large negative number on padding,
+
+61
+00:03:23,224 --> 00:03:25,585
+so softmax gives padding zero weight.
+
+62
+00:03:25,965 --> 00:03:28,375
+Softmax, times the values. Twelve lines,
+
+63
+00:03:28,375 --> 00:03:31,810
+and you've read the heart of every modern language model.
+
+64
+00:03:33,200 --> 00:03:37,171
+One layer is attention, then a small network called an MLP,
+
+65
+00:03:37,171 --> 00:03:42,018
+which works on each token alone. Each step adds its result to the input,
+
+66
+00:03:42,018 --> 00:03:45,317
+so nothing is lost. That's a residual connection.
+
+67
+00:03:45,697 --> 00:03:50,403
+Stack the layer many times. Our small embedding model has 12 layers.
+
+68
+00:03:50,403 --> 00:03:51,926
+Our chat model has 36.
+
+69
+00:03:52,306 --> 00:03:57,146
+Let's count its weights. Each layer has 26 million in attention,
+
+70
+00:03:57,146 --> 00:03:59,112
+and 75 million in the MLP.
+
+71
+00:03:59,492 --> 00:04:03,293
+Times 36, plus the token table, gives about 4 billion.
+
+72
+00:04:03,293 --> 00:04:05,124
+That's the 4B in the name.
+
+73
+00:04:06,533 --> 00:04:09,434
+There are two families, and the difference is one mask.
+
+74
+00:04:09,814 --> 00:04:13,661
+An encoder, like BERT, lets every token see the whole sentence,
+
+75
+00:04:13,661 --> 00:04:16,287
+left and right. It's good at understanding,
+
+76
+00:04:16,287 --> 00:04:18,241
+so we use it to make embeddings.
+
+77
+00:04:18,621 --> 00:04:22,075
+A decoder, like Qwen, or the models behind chatbots,
+
+78
+00:04:22,075 --> 00:04:24,866
+lets a token see only what came before it.
+
+79
+00:04:24,866 --> 00:04:28,520
+It has to, because its job is to guess what comes next.
+
+80
+00:04:28,900 --> 00:04:30,798
+That rule is called the causal mask.
+
+81
+00:04:32,200 --> 00:04:36,215
+Back to the last step. The model's raw scores are called logits.
+
+82
+00:04:36,215 --> 00:04:38,600
+Softmax turns them into probabilities.
+
+83
+00:04:38,980 --> 00:04:42,169
+Temperature divides the logits before softmax.
+
+84
+00:04:42,169 --> 00:04:46,468
+At temperature one, company gets 76 percent among these eight.
+
+85
+00:04:46,848 --> 00:04:49,686
+A low temperature sharpens. At one half,
+
+86
+00:04:49,686 --> 00:04:54,229
+company gets 97 percent. At zero, you always take the top token.
+
+87
+00:04:54,609 --> 00:04:57,025
+A high temperature flattens. At two,
+
+88
+00:04:57,025 --> 00:05:01,320
+company falls to 43 percent, and weaker words get a real chance.
+
+89
+00:05:01,320 --> 00:05:04,742
+That's where variety comes from, and also mistakes.
+
+90
+00:05:05,122 --> 00:05:09,229
+Remember this for lesson thirteen. A bot that samples can pass a test
+
+91
+00:05:09,229 --> 00:05:12,205
+today, and fail it tomorrow, with nothing changed.
+
+92
+00:05:13,600 --> 00:05:16,288
+Last question. Why do models make things up?
+
+93
+00:05:16,668 --> 00:05:20,608
+Look at the job again. The model must always give some next token.
+
+94
+00:05:20,608 --> 00:05:23,772
+It has no built-in step that says, I don't know this.
+
+95
+00:05:24,152 --> 00:05:26,150
+It learned from text up to some date,
+
+96
+00:05:26,150 --> 00:05:28,418
+and it never saw your company's documents.
+
+97
+00:05:28,798 --> 00:05:30,883
+So we look up the right text first,
+
+98
+00:05:30,883 --> 00:05:34,695
+and put it in the prompt. That's retrieval augmented generation,
+
+99
+00:05:34,695 --> 00:05:37,972
+or RAG. The rest of this course is about doing it well.
+
+100
+00:05:39,366 --> 00:05:43,249
+Check yourself. Why is attention divided by the square root of d?
+
+101
+00:05:47,129 --> 00:05:51,440
+The dot product of two random vectors of length d has a variance of d.
+
+102
+00:05:51,440 --> 00:05:54,212
+So the scores grow with the square root of d.
+
+103
+00:05:54,592 --> 00:05:57,557
+Large scores push softmax to nearly all or nothing.
+
+104
+00:05:57,937 --> 00:06:00,057
+There, the gradient is almost zero,
+
+105
+00:06:00,057 --> 00:06:04,420
+and the layer stops learning. Dividing by the square root of d keeps the
+
+106
+00:06:04,420 --> 00:06:05,510
+variance near one.
+
+107
+00:06:06,900 --> 00:06:10,740
+Check yourself. Is a model at temperature zero deterministic?
+
+108
+00:06:14,620 --> 00:06:17,692
+In theory, yes. It always takes the top token.
+
+109
+00:06:18,072 --> 00:06:22,680
+In practice, not always. Batching and caching change the order of floating
+
+110
+00:06:22,680 --> 00:06:25,793
+point sums. The results differ in the last digits,
+
+111
+00:06:25,793 --> 00:06:27,288
+and a near tie can flip.
+
+112
+00:06:27,668 --> 00:06:30,964
+We saw it here. We asked our model to name a robot,
+
+113
+00:06:30,964 --> 00:06:34,649
+six times, at temperature zero. Five times it said Bixby,
+
+114
+00:06:34,649 --> 00:06:36,201
+and once it said Nimbus.
+
+115
+00:06:37,600 --> 00:06:40,075
+Check yourself. When would you use an encoder,
+
+116
+00:06:40,075 --> 00:06:41,098
+and when a decoder?
+
+117
+00:06:44,978 --> 00:06:47,581
+An encoder reads everything in one pass,
+
+118
+00:06:47,581 --> 00:06:51,225
+and sees both sides of each word. Use it for embeddings,
+
+119
+00:06:51,225 --> 00:06:54,024
+search, and reranking. It's small and fast.
+
+120
+00:06:54,404 --> 00:06:56,656
+A decoder writes one token per pass.
+
+121
+00:06:56,656 --> 00:06:59,097
+Use it when you need text or reasoning.
+
+122
+00:06:59,477 --> 00:07:02,630
+Our system uses both. A small encoder searches,
+
+123
+00:07:02,630 --> 00:07:04,106
+and a decoder answers.
+
+124
+00:07:05,500 --> 00:07:08,788
+So, text becomes tokens. Tokens become vectors.
+
+125
+00:07:08,788 --> 00:07:12,497
+Attention mixes them, and softmax picks the next one.
+
+126
+00:07:12,877 --> 00:07:15,629
+Next time, we make this fast on a real machine.
+

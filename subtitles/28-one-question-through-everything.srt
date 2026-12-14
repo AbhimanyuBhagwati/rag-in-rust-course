@@ -1,0 +1,672 @@
+1
+00:00:00,600 --> 00:00:03,117
+This is the last lesson. No new theory.
+
+2
+00:00:03,117 --> 00:00:07,441
+We take one real question, and follow it through the whole program.
+
+3
+00:00:07,441 --> 00:00:09,701
+Every step with its time, its size,
+
+4
+00:00:09,701 --> 00:00:10,669
+and its result.
+
+5
+00:00:11,049 --> 00:00:15,706
+The question is: what hashing algorithm should be used for the prefix
+
+6
+00:00:15,706 --> 00:00:18,338
+cache, in a FIPS-compliant environment?
+
+7
+00:00:18,338 --> 00:00:21,105
+FIPS is a list of rules for cryptography,
+
+8
+00:00:21,105 --> 00:00:25,223
+for American authorities. The bot must find the answer in the
+
+9
+00:00:25,223 --> 00:00:26,708
+documentation of vLLM.
+
+10
+00:00:27,088 --> 00:00:29,553
+At the end, we break the system on purpose.
+
+11
+00:00:29,553 --> 00:00:32,592
+And we see what changes, if it grows a hundred times.
+
+12
+00:00:34,000 --> 00:00:37,464
+Before anybody asks, there's preparation.
+
+13
+00:00:37,464 --> 00:00:43,209
+255 files, 2.5 megabytes of text. Reading them takes 7 milliseconds.
+
+14
+00:00:43,209 --> 00:00:47,012
+Cutting them at the headings, 6 milliseconds.
+
+15
+00:00:47,012 --> 00:00:49,040
+That gives 2,816 pieces.
+
+16
+00:00:49,420 --> 00:00:52,103
+Then two indexes. The keyword index,
+
+17
+00:00:52,103 --> 00:00:54,787
+24 milliseconds. And the embeddings.
+
+18
+00:00:54,787 --> 00:00:59,036
+Every piece goes through a neural network with 12 layers.
+
+19
+00:00:59,036 --> 00:01:02,838
+16 seconds. That's 99.6 percent of the preparation.
+
+20
+00:01:03,218 --> 00:01:06,897
+What's the result? For each piece, 384 numbers.
+
+21
+00:01:06,897 --> 00:01:10,107
+Four bytes each. Together, 4.3 megabytes.
+
+22
+00:01:10,107 --> 00:01:12,690
+Hardly more than the text itself.
+
+23
+00:01:13,070 --> 00:01:16,948
+So if you change the cutting, you must pay these 16 seconds again.
+
+24
+00:01:16,948 --> 00:01:19,063
+If you change the prompt, you don't.
+
+25
+00:01:19,063 --> 00:01:21,237
+Know which of your changes are cheap.
+
+26
+00:01:21,237 --> 00:01:23,588
+Those you can try a hundred times a day.
+
+27
+00:01:25,000 --> 00:01:28,541
+Now the question comes in. It goes two ways at the same time.
+
+28
+00:01:28,921 --> 00:01:33,615
+For the search by meaning, it goes through the same neural network.
+
+29
+00:01:33,615 --> 00:01:36,558
+But first, we put an instruction in front.
+
+30
+00:01:36,558 --> 00:01:39,221
+Represent this sentence for searching.
+
+31
+00:01:39,221 --> 00:01:43,004
+This model was trained that way. Out come 384 numbers.
+
+32
+00:01:43,004 --> 00:01:44,196
+4.3 milliseconds.
+
+33
+00:01:44,576 --> 00:01:47,309
+For the keyword search, it's cut into words.
+
+34
+00:01:47,309 --> 00:01:50,664
+Small letters, and a simple rule removes the plural s.
+
+35
+00:01:50,664 --> 00:01:54,330
+Look what happened to FIPS. The rule thought it's a plural.
+
+36
+00:01:54,330 --> 00:01:57,126
+Now it's fip. A bug? It's ugly, but harmless.
+
+37
+00:01:57,126 --> 00:01:59,859
+Because the same rule changed the documents,
+
+38
+00:01:59,859 --> 00:02:02,469
+too. Both sides are wrong in the same way,
+
+39
+00:02:02,469 --> 00:02:03,712
+so they still match.
+
+40
+00:02:04,092 --> 00:02:06,206
+That's a principle for every search.
+
+41
+00:02:06,206 --> 00:02:09,496
+It's not so important that you treat the text perfectly.
+
+42
+00:02:09,496 --> 00:02:11,729
+But you must treat both sides equally.
+
+43
+00:02:13,133 --> 00:02:16,381
+Two searches, two rankings. The search by meaning puts,
+
+44
+00:02:16,381 --> 00:02:20,456
+Hashing Benchmarks, at the top. That's a page about the speed of hash
+
+45
+00:02:20,456 --> 00:02:24,354
+functions. It sounds similar. But it's not what we're looking for.
+
+46
+00:02:24,734 --> 00:02:28,151
+The keyword search puts, FIPS-relevant configuration,
+
+47
+00:02:28,151 --> 00:02:31,761
+at the top. That's the one! Because FIPS is a rare word,
+
+48
+00:02:31,761 --> 00:02:36,468
+and rare words count a lot. The search by meaning has it only in place 7.
+
+49
+00:02:36,847 --> 00:02:43,034
+Now both lists are merged. Each piece gets one over 60 plus its place,
+
+50
+00:02:43,034 --> 00:02:46,393
+from both lists. Piece one was second,
+
+51
+00:02:46,393 --> 00:02:50,016
+and third. One over 62, plus one over 63.
+
+52
+00:02:50,016 --> 00:02:54,789
+0.0320. The right piece was seventh and first. 0.0313.
+
+53
+00:02:55,169 --> 00:02:57,567
+So the right piece comes out in place 3.
+
+54
+00:02:57,567 --> 00:02:59,665
+We pass on four pieces, so it's in.
+
+55
+00:02:59,665 --> 00:03:02,483
+Had we used only the meaning, with four pieces,
+
+56
+00:03:02,483 --> 00:03:05,060
+this piece would have been lost. This time,
+
+57
+00:03:05,060 --> 00:03:07,998
+another piece would have saved us. The next time,
+
+58
+00:03:07,998 --> 00:03:09,377
+maybe not. So use both.
+
+59
+00:03:10,766 --> 00:03:14,107
+The four pieces become a prompt. First the rule:
+
+60
+00:03:14,107 --> 00:03:17,796
+answer only from the excerpts, in one short sentence,
+
+61
+00:03:17,796 --> 00:03:20,511
+with the exact name. Then the excerpts,
+
+62
+00:03:20,511 --> 00:03:24,547
+with numbers. Then the question, at the end. 1,067 tokens.
+
+63
+00:03:24,928 --> 00:03:29,321
+Which excerpt contains the answer? Number 1 talks about FIPS,
+
+64
+00:03:29,321 --> 00:03:34,435
+but doesn't name the algorithm. Number 2 and 3 contain the word sha256.
+
+65
+00:03:34,435 --> 00:03:37,749
+Number 4 is about the prefix cache in general.
+
+66
+00:03:38,129 --> 00:03:41,574
+So half of the prompt is useless for this question.
+
+67
+00:03:41,574 --> 00:03:44,209
+And the model must find out which half.
+
+68
+00:03:44,209 --> 00:03:48,803
+This is normal. In a RAG system, most of what the model reads is not
+
+69
+00:03:48,803 --> 00:03:51,235
+needed. You pay for it anyway. Here,
+
+70
+00:03:51,235 --> 00:03:53,937
+more than 500 tokens, and half a second.
+
+71
+00:03:55,333 --> 00:03:57,890
+And now the model. For more than a second,
+
+72
+00:03:57,890 --> 00:04:00,265
+it reads. And then it writes. Watch it,
+
+73
+00:04:00,265 --> 00:04:01,178
+in slow motion.
+
+74
+00:04:01,558 --> 00:04:06,195
+In a FIPS-compliant environment. The hashing algorithm for prefix cache
+
+75
+00:04:06,195 --> 00:04:09,068
+should be set to. And here comes the moment.
+
+76
+00:04:09,068 --> 00:04:12,268
+sha, 2, 5, 6. The answer consists of four tokens.
+
+77
+00:04:12,268 --> 00:04:15,142
+The model doesn't know the name as one word.
+
+78
+00:04:15,142 --> 00:04:19,713
+It spells it, piece by piece, and looks back at the excerpt each time.
+
+79
+00:04:20,093 --> 00:04:25,746
+47 tokens. 515 milliseconds. Then comes the token for, I'm done.
+
+80
+00:04:26,126 --> 00:04:29,655
+Is the answer right? We check without a second model.
+
+81
+00:04:29,655 --> 00:04:34,514
+The answer and the expected key are reduced to small letters and numbers.
+
+82
+00:04:34,514 --> 00:04:36,911
+Then we look if the key is in there,
+
+83
+00:04:36,911 --> 00:04:39,574
+as a whole word. sha256. Yes, it passes.
+
+84
+00:04:39,574 --> 00:04:43,236
+This check costs almost nothing, and it has no opinion.
+
+85
+00:04:44,633 --> 00:04:49,215
+Now the bill. The embedding of the question,
+
+86
+00:04:49,215 --> 00:04:53,380
+4.3 milliseconds. The search by meaning,
+
+87
+00:04:53,380 --> 00:04:58,691
+through all 2,816 pieces, 0.09. The keyword search,
+
+88
+00:04:58,691 --> 00:05:02,544
+0.04. Merging, 0.04. The model reads,
+
+89
+00:05:02,544 --> 00:05:04,836
+1,058. It writes, 515.
+
+90
+00:05:05,216 --> 00:05:08,614
+The whole search together is 0.3 percent of the time.
+
+91
+00:05:08,614 --> 00:05:11,948
+If you make it ten times faster, nobody will notice.
+
+92
+00:05:11,948 --> 00:05:14,513
+If you send one piece less to the model,
+
+93
+00:05:14,513 --> 00:05:16,501
+you save a quarter of a second.
+
+94
+00:05:16,881 --> 00:05:20,737
+Then why did we work so hard on a fast search in project three?
+
+95
+00:05:20,737 --> 00:05:23,063
+Because there we had a million pieces,
+
+96
+00:05:23,063 --> 00:05:25,390
+and thousands of questions per second.
+
+97
+00:05:25,390 --> 00:05:27,961
+And that's the point of this whole series.
+
+98
+00:05:27,961 --> 00:05:32,246
+An optimization isn't good or bad. It depends on where your time goes.
+
+99
+00:05:32,246 --> 00:05:33,286
+So measure first.
+
+100
+00:05:34,700 --> 00:05:37,882
+One question works. But how about all 100?
+
+101
+00:05:37,882 --> 00:05:41,671
+75 pass. 25 fail. Who's to blame? We can find out.
+
+102
+00:05:41,671 --> 00:05:47,051
+For each question, we look: was the expected word in the prompt at all?
+
+103
+00:05:47,432 --> 00:05:52,208
+In 82 cases, yes. Of those, the model answered 75 correctly.
+
+104
+00:05:52,208 --> 00:05:55,631
+In 18 cases, the word wasn't in the prompt.
+
+105
+00:05:55,631 --> 00:05:58,098
+Of those, it got zero. Not one.
+
+106
+00:05:58,478 --> 00:06:02,630
+So of 25 errors, 18 happened before the model saw anything,
+
+107
+00:06:02,630 --> 00:06:06,781
+and 7 in the model. Some questions are also simply unclear.
+
+108
+00:06:06,781 --> 00:06:11,637
+That belongs to every honest list. A bigger model can save at most 7.
+
+109
+00:06:11,637 --> 00:06:16,633
+A better search can save up to 18. Now you know where to work tomorrow.
+
+110
+00:06:17,013 --> 00:06:20,702
+Do this with every RAG system, before you change anything.
+
+111
+00:06:20,702 --> 00:06:23,818
+It's a few lines of code. And it saves you weeks.
+
+112
+00:06:25,233 --> 00:06:28,691
+Now we break the system, and ask our question again.
+
+113
+00:06:28,691 --> 00:06:30,886
+16 times for each broken version.
+
+114
+00:06:31,266 --> 00:06:34,074
+A quarter of the documents is missing.
+
+115
+00:06:34,074 --> 00:06:36,660
+Still 16 of 16. Our page was lucky.
+
+116
+00:06:36,660 --> 00:06:42,127
+Keyword search switched off. 16. The second piece about hashing is enough.
+
+117
+00:06:42,127 --> 00:06:44,344
+Vectors with only one bit. 16.
+
+118
+00:06:44,724 --> 00:06:47,391
+The prompt loses its rules. 13 of 16.
+
+119
+00:06:47,391 --> 00:06:51,572
+Now the model chats, and sometimes forgets the exact name.
+
+120
+00:06:51,952 --> 00:06:54,522
+And now, only one piece instead of four.
+
+121
+00:06:54,522 --> 00:06:57,093
+Zero of 16. Do you remember the ranking?
+
+122
+00:06:57,093 --> 00:07:01,528
+First place was the piece about FIPS that doesn't name the algorithm.
+
+123
+00:07:01,528 --> 00:07:05,449
+The right one was third. One small number in a configuration,
+
+124
+00:07:05,449 --> 00:07:06,928
+and the answer is gone.
+
+125
+00:07:07,308 --> 00:07:11,671
+Notice that this question sees only one of the six damages clearly.
+
+126
+00:07:11,671 --> 00:07:17,206
+Others see other ones. That's why the release gate needs 100 questions, and not five.
+
+127
+00:07:18,600 --> 00:07:23,386
+And if the system grows? Let's multiply by 100.
+
+128
+00:07:23,386 --> 00:07:29,394
+281,600 pieces instead of 2,816. What happens to each step?
+
+129
+00:07:29,774 --> 00:07:34,254
+The embeddings of all pieces: from 16 seconds to 27 minutes.
+
+130
+00:07:34,254 --> 00:07:38,436
+Still fine, but now you want to process only what's new.
+
+131
+00:07:38,436 --> 00:07:42,020
+The vectors: 430 megabytes. That fits in memory.
+
+132
+00:07:42,400 --> 00:07:47,640
+The scan by meaning grows in line: from 0.09 to about 9 milliseconds.
+
+133
+00:07:47,640 --> 00:07:51,664
+For one user, no problem. For 1,000 users per second,
+
+134
+00:07:51,664 --> 00:07:55,158
+it is. Then you need the graph from lesson 23,
+
+135
+00:07:55,158 --> 00:07:58,272
+that only looks at a few thousand pieces.
+
+136
+00:07:58,652 --> 00:08:01,461
+And the model? It doesn't notice anything.
+
+137
+00:08:01,461 --> 00:08:04,070
+It still gets four pieces. 1.6 seconds.
+
+138
+00:08:04,450 --> 00:08:08,145
+But one thing gets worse, and you don't see it in the times.
+
+139
+00:08:08,145 --> 00:08:12,393
+With 100 times more pieces, there are 100 times more pieces that look
+
+140
+00:08:12,393 --> 00:08:15,903
+similar. The right one may slip from place 3 to place 30.
+
+141
+00:08:15,903 --> 00:08:18,920
+So at a large scale, quality breaks before speed.
+
+142
+00:08:18,920 --> 00:08:21,937
+Then you need the reranker. And the release gate,
+
+143
+00:08:21,937 --> 00:08:22,861
+that tells you.
+
+144
+00:08:24,266 --> 00:08:29,254
+Let's look back. Every step of this question has its own lesson.
+
+145
+00:08:29,254 --> 00:08:32,060
+Reading files and tables, 16 and 17.
+
+146
+00:08:32,060 --> 00:08:35,177
+Cutting, 18. Good questions for testing,
+
+147
+00:08:35,177 --> 00:08:37,905
+19. Inside the embedding model, 20.
+
+148
+00:08:37,905 --> 00:08:41,802
+Training it, 21. Small numbers and fast chips, 22.
+
+149
+00:08:42,182 --> 00:08:45,893
+The graph, 23. Permissions, 24. Reranking,
+
+150
+00:08:45,893 --> 00:08:49,162
+25. The release gate, 26. The client,
+
+151
+00:08:49,162 --> 00:08:52,166
+27. And today, all of it together.
+
+152
+00:08:52,546 --> 00:08:54,835
+If you want to really own it, do this.
+
+153
+00:08:54,835 --> 00:08:58,209
+Open the program trip.rs, in the project about releases.
+
+154
+00:08:58,209 --> 00:09:00,558
+It's the one that recorded this lesson.
+
+155
+00:09:00,558 --> 00:09:03,510
+Change the question. Change the number of pieces.
+
+156
+00:09:03,510 --> 00:09:05,919
+Guess the result first, and then run it.
+
+157
+00:09:05,919 --> 00:09:09,293
+When your guess is wrong, you've found your next lesson.
+
+158
+00:09:10,700 --> 00:09:13,251
+Check yourself. Your bot gives a wrong answer.
+
+159
+00:09:13,251 --> 00:09:14,582
+What do you check first?
+
+160
+00:09:18,462 --> 00:09:20,468
+Was the right text in the prompt at all?
+
+161
+00:09:20,848 --> 00:09:23,911
+If not, the search is to blame. Look at the cutting,
+
+162
+00:09:23,911 --> 00:09:27,034
+at both rankings, and at how many pieces you pass on.
+
+163
+00:09:27,414 --> 00:09:30,022
+If it was, then look at the rules in the prompt,
+
+164
+00:09:30,022 --> 00:09:33,174
+and at the model. One look, and you've halved the problem.
+
+165
+00:09:34,566 --> 00:09:37,814
+Remember. Follow one real example through your system,
+
+166
+00:09:37,814 --> 00:09:41,542
+with a clock in your hand. It shows you more than any diagram.
+
+167
+00:09:41,922 --> 00:09:44,355
+That was the series. Thank you for watching.
+
+168
+00:09:44,355 --> 00:09:46,125
+And now, go and break something.
+

@@ -1,0 +1,596 @@
+1
+00:00:00,600 --> 00:00:04,489
+This laptop has 14 cores. A normal program uses one.
+
+2
+00:00:04,489 --> 00:00:07,106
+So, 13 of them are waiting for you.
+
+3
+00:00:07,486 --> 00:00:11,000
+Getting them to work is easy. Getting them to work together,
+
+4
+00:00:11,000 --> 00:00:13,050
+without breaking each other's data,
+
+5
+00:00:13,050 --> 00:00:16,446
+is hard. And here, the two languages are really different.
+
+6
+00:00:16,826 --> 00:00:21,032
+Along the way, we found a Python program that got slower with every core
+
+7
+00:00:21,032 --> 00:00:22,842
+we added. And we found out why.
+
+8
+00:00:24,233 --> 00:00:27,189
+We take the job from lesson 30. 55 reports,
+
+9
+00:00:27,189 --> 00:00:30,694
+keep the visible text. Every report is independent.
+
+10
+00:00:30,694 --> 00:00:34,750
+Perfect for many cores. You couldn't ask for a better case.
+
+11
+00:00:35,130 --> 00:00:40,374
+In Python, we start 14 threads. Each takes the next report from a list,
+
+12
+00:00:40,374 --> 00:00:44,510
+until the list is empty. One thread needed 3.66 seconds.
+
+13
+00:00:44,510 --> 00:00:45,840
+14 threads need...
+
+14
+00:00:46,220 --> 00:00:49,044
+3.76 seconds. Nothing gained at all.
+
+15
+00:00:49,044 --> 00:00:50,849
+It's even a bit slower.
+
+16
+00:00:51,229 --> 00:00:53,884
+Why? Python has one big lock, the GIL.
+
+17
+00:00:53,884 --> 00:00:58,986
+The global interpreter lock. Only the thread that holds it may run Python
+
+18
+00:00:58,986 --> 00:01:01,641
+code. So the 14 threads stand in line.
+
+19
+00:01:01,641 --> 00:01:04,157
+They take turns, but only one works.
+
+20
+00:01:04,537 --> 00:01:09,071
+Why would anybody build that? Because of the counters in every object.
+
+21
+00:01:09,071 --> 00:01:12,827
+If two threads change the same counter at the same moment,
+
+22
+00:01:12,827 --> 00:01:17,102
+it goes wrong. One big lock was the simple solution, 30 years ago.
+
+23
+00:01:18,500 --> 00:01:22,505
+The classic way out is processes. Don't start 14 threads.
+
+24
+00:01:22,505 --> 00:01:25,457
+Start 14 Pythons. Each has its own memory,
+
+25
+00:01:25,457 --> 00:01:29,252
+its own objects, and its own lock. Nobody has to wait.
+
+26
+00:01:29,632 --> 00:01:33,252
+And it works. 2 processes, 1.96 seconds.
+
+27
+00:01:33,252 --> 00:01:37,958
+4, one second. 14, 0.40. Nine times faster than one.
+
+28
+00:01:37,958 --> 00:01:41,941
+For this job, that's a really good solution.
+
+29
+00:01:42,321 --> 00:01:46,334
+But there's a price. Each process starts with about 40 megabytes,
+
+30
+00:01:46,334 --> 00:01:50,903
+for a Python with NumPy. And everything that goes from one to another must
+
+31
+00:01:50,903 --> 00:01:53,125
+be packed, sent, and unpacked. Here,
+
+32
+00:01:53,125 --> 00:01:55,718
+it's only the finished text. That's cheap.
+
+33
+00:01:56,098 --> 00:02:00,813
+Now think of our search index. 512 megabytes of vectors and neighbors.
+
+34
+00:02:00,813 --> 00:02:03,440
+14 copies of that would be 7 gigabytes.
+
+35
+00:02:03,440 --> 00:02:06,539
+You can share it through a memory-mapped file,
+
+36
+00:02:06,539 --> 00:02:10,648
+if it's a flat array. But not if it's made of Python objects.
+
+37
+00:02:11,028 --> 00:02:14,204
+So, processes are great when the pieces are independent,
+
+38
+00:02:14,204 --> 00:02:15,678
+and the results are small.
+
+39
+00:02:17,066 --> 00:02:19,876
+There's something new. Since a few versions,
+
+40
+00:02:19,876 --> 00:02:22,559
+you can get a Python without the big lock.
+
+41
+00:02:22,559 --> 00:02:25,114
+It's called free-threaded. We used 3.14.
+
+42
+00:02:25,114 --> 00:02:27,413
+Our program runs without any change.
+
+43
+00:02:27,793 --> 00:02:31,539
+One thread, 2.62 seconds. Two threads,
+
+44
+00:02:31,539 --> 00:02:35,779
+1.55. It really works! Threads in parallel,
+
+45
+00:02:35,779 --> 00:02:37,947
+in Python. Four, 0.98.
+
+46
+00:02:38,328 --> 00:02:41,776
+Eight threads. 2.87. What? And 14 threads.
+
+47
+00:02:41,776 --> 00:02:47,114
+4.05 seconds. Slower than a single one! The more workers we hire,
+
+48
+00:02:47,114 --> 00:02:48,674
+the slower it gets.
+
+49
+00:02:49,054 --> 00:02:51,619
+I was surprised, and I wanted to know why.
+
+50
+00:02:51,619 --> 00:02:56,137
+The reports are independent. Nobody changes anything together. Or do they?
+
+51
+00:02:57,533 --> 00:03:01,836
+We tested it like this. Give each thread its own copy of one shared thing.
+
+52
+00:03:01,836 --> 00:03:04,103
+One thing at a time. And measure again.
+
+53
+00:03:04,484 --> 00:03:07,467
+Own copies of the functions. No change.
+
+54
+00:03:07,467 --> 00:03:10,756
+4.2 seconds. Own copies of the word tables.
+
+55
+00:03:10,756 --> 00:03:12,057
+Even a bit worse.
+
+56
+00:03:12,437 --> 00:03:17,111
+Own copy of the search pattern. The one that finds the name of a tag.
+
+57
+00:03:17,111 --> 00:03:19,008
+1.5 seconds! That's the one.
+
+58
+00:03:19,388 --> 00:03:23,452
+But the pattern never changes. All threads only read it! Yes.
+
+59
+00:03:23,452 --> 00:03:25,985
+But most likely, this is what happens.
+
+60
+00:03:25,985 --> 00:03:28,317
+In Python, even reading is writing.
+
+61
+00:03:28,317 --> 00:03:30,982
+To use an object, you raise its counter.
+
+62
+00:03:30,982 --> 00:03:33,315
+And when you're done, you lower it.
+
+63
+00:03:33,315 --> 00:03:37,180
+5 million tags. 14 cores, all writing to the same counter.
+
+64
+00:03:37,560 --> 00:03:41,543
+And a processor can only write to memory that it has for itself.
+
+65
+00:03:41,543 --> 00:03:45,340
+So this one little counter travels from core to core to core,
+
+66
+00:03:45,340 --> 00:03:49,634
+millions of times. Each trip takes as long as a hundred calculations.
+
+67
+00:03:50,014 --> 00:03:53,390
+One line changed, and it's almost three times faster.
+
+68
+00:03:53,390 --> 00:03:57,084
+But still not 14 times. There are more such shared things,
+
+69
+00:03:57,084 --> 00:03:58,932
+and each one has to be found.
+
+70
+00:04:00,333 --> 00:04:02,720
+Now Rust. The normal loop says iter.
+
+71
+00:04:02,720 --> 00:04:07,095
+We change that to par_iter, from a library called rayon. One word.
+
+72
+00:04:07,475 --> 00:04:12,652
+One thread, 0.43. Two, 0.22. Four, 0.12.
+
+73
+00:04:12,652 --> 00:04:17,570
+Eight, 0.07. 14 threads, 0.05 seconds.
+
+74
+00:04:17,570 --> 00:04:23,006
+284 megabytes, in a twentieth of a second.
+
+75
+00:04:23,386 --> 00:04:25,962
+That's 8.5 times faster than one core.
+
+76
+00:04:25,962 --> 00:04:29,216
+Not 14, because four of our cores are slow ones.
+
+77
+00:04:29,216 --> 00:04:31,792
+And all of them share the same memory.
+
+78
+00:04:32,171 --> 00:04:35,043
+And why don't our shared things slow us down?
+
+79
+00:04:35,043 --> 00:04:37,914
+All 14 threads use the same word tables here,
+
+80
+00:04:37,914 --> 00:04:40,594
+too. But in Rust, reading is just reading.
+
+81
+00:04:40,594 --> 00:04:44,805
+There's no counter. So every core keeps its own copy in its cache,
+
+82
+00:04:44,805 --> 00:04:46,273
+and nobody has to wait.
+
+83
+00:04:46,653 --> 00:04:50,880
+That's a result of ownership. Rust doesn't need to count at runtime who's
+
+84
+00:04:50,880 --> 00:04:53,138
+using something. It was settled before.
+
+85
+00:04:54,533 --> 00:04:56,971
+Let's put all of them into one picture.
+
+86
+00:04:56,971 --> 00:05:01,471
+To the right, more workers. Up, how many times faster than one worker of
+
+87
+00:05:01,471 --> 00:05:04,346
+the same kind. The gray line would be perfect.
+
+88
+00:05:04,726 --> 00:05:07,060
+Python threads with the lock. Flat,
+
+89
+00:05:07,060 --> 00:05:10,328
+at one. Free-threaded Python. Up, and down again.
+
+90
+00:05:10,328 --> 00:05:12,995
+Python processes. Very good! Nine times.
+
+91
+00:05:12,995 --> 00:05:14,796
+And Rust, eight and a half.
+
+92
+00:05:15,176 --> 00:05:18,686
+So processes and Rust scale equally well.
+
+93
+00:05:18,686 --> 00:05:24,167
+But remember where they start. One Rust core needs 0.43 seconds.
+
+94
+00:05:24,167 --> 00:05:27,506
+14 Python processes together need 0.40.
+
+95
+00:05:27,886 --> 00:05:31,943
+Say it like this. One core with Rust does the work of 14 cores with
+
+96
+00:05:31,943 --> 00:05:34,123
+Python. If you pay for the machines,
+
+97
+00:05:34,123 --> 00:05:36,121
+that's the number you care about.
+
+98
+00:05:37,533 --> 00:05:41,261
+So far, the threads didn't share anything that changes.
+
+99
+00:05:41,261 --> 00:05:45,192
+Now they do. 14 threads. Each adds one to the same number,
+
+100
+00:05:45,192 --> 00:05:47,700
+a hundred thousand times. At the end,
+
+101
+00:05:47,700 --> 00:05:49,394
+it should be 1.4 million.
+
+102
+00:05:49,774 --> 00:05:53,055
+Free-threaded Python says, 143,126.
+
+103
+00:05:53,055 --> 00:05:56,336
+Nine out of ten additions are gone.
+
+104
+00:05:56,336 --> 00:05:59,054
+And there's no error message!
+
+105
+00:05:59,434 --> 00:06:03,009
+Here's what happens. Two threads read the number.
+
+106
+00:06:03,009 --> 00:06:05,999
+Both see 41. Both add one. Both write 42.
+
+107
+00:06:05,999 --> 00:06:09,282
+Two additions, but the number went up by one.
+
+108
+00:06:09,282 --> 00:06:10,741
+This is a data race.
+
+109
+00:06:11,121 --> 00:06:13,654
+With the old lock, we got the right result,
+
+110
+00:06:13,654 --> 00:06:15,951
+every time we tried. But that was luck,
+
+111
+00:06:15,951 --> 00:06:20,486
+not a promise. Python may change threads between the reading and the writing.
+
+112
+00:06:20,866 --> 00:06:24,360
+The worst thing about this bug is that it doesn't always happen.
+
+113
+00:06:24,360 --> 00:06:27,526
+It's fine on your laptop. And then it happens once a week,
+
+114
+00:06:27,526 --> 00:06:28,290
+on the server.
+
+115
+00:06:29,700 --> 00:06:32,329
+The same program in Rust. Or, the attempt.
+
+116
+00:06:32,329 --> 00:06:33,518
+It doesn't compile.
+
+117
+00:06:33,898 --> 00:06:37,731
+Cannot borrow count as mutable, more than once at a time.
+
+118
+00:06:37,731 --> 00:06:41,698
+It's the rule from the last lesson! Only one may change it.
+
+119
+00:06:41,698 --> 00:06:43,647
+But here, 14 threads want to.
+
+120
+00:06:44,027 --> 00:06:47,953
+Think about what that means. Nobody wrote a special check for threads
+
+121
+00:06:47,953 --> 00:06:51,707
+here. The simple ownership rule is enough to forbid the data race.
+
+122
+00:06:52,087 --> 00:06:55,879
+So what's the right way? Tell the processor that reading,
+
+123
+00:06:55,879 --> 00:06:58,206
+adding and writing belong together.
+
+124
+00:06:58,206 --> 00:07:00,867
+That's an atomic number. Fetch, and add.
+
+125
+00:07:00,867 --> 00:07:04,525
+Now it compiles. And the result is 1.4 million, always.
+
+126
+00:07:04,905 --> 00:07:07,195
+But you know from the counter before,
+
+127
+00:07:07,195 --> 00:07:09,424
+that 14 cores on one number is slow.
+
+128
+00:07:09,424 --> 00:07:12,085
+Even better: each thread counts for itself,
+
+129
+00:07:12,085 --> 00:07:16,233
+and you add up at the end. That's what sum does in a parallel loop.
+
+130
+00:07:17,633 --> 00:07:20,742
+When do you take what? If your program mostly waits,
+
+131
+00:07:20,742 --> 00:07:23,074
+for a network, or for a language model,
+
+132
+00:07:23,074 --> 00:07:25,226
+then normal Python threads are fine.
+
+133
+00:07:25,226 --> 00:07:27,020
+Waiting doesn't need the lock.
+
+134
+00:07:27,400 --> 00:07:30,130
+If it computes, and the pieces are independent,
+
+135
+00:07:30,130 --> 00:07:33,266
+take processes. That's one import, and it works today.
+
+136
+00:07:33,646 --> 00:07:36,216
+Free-threaded Python is exciting, but young.
+
+137
+00:07:36,216 --> 00:07:39,662
+Test it with your own program, and look for shared objects.
+
+138
+00:07:40,042 --> 00:07:43,754
+And if many cores need the same large thing in memory, take Rust.
+
+139
+00:07:44,134 --> 00:07:47,972
+That was our case. One index for all the searches,
+
+140
+00:07:47,972 --> 00:07:51,195
+and 8,700 searches per second on 14 cores.
+
+141
+00:07:52,600 --> 00:07:57,499
+Check yourself. Your program asks a language model 200 questions at a time
+
+142
+00:07:57,499 --> 00:08:01,538
+and waits for the answers. Would Rust threads make it faster?
+
+143
+00:08:05,418 --> 00:08:07,978
+No. The program waits. It doesn't compute.
+
+144
+00:08:08,358 --> 00:08:11,412
+Python threads, or async code, do this just as well.
+
+145
+00:08:11,412 --> 00:08:14,054
+While a thread waits, it gives the lock away.
+
+146
+00:08:14,434 --> 00:08:17,272
+The limit is the model server, and not your program.
+
+147
+00:08:18,666 --> 00:08:20,982
+Remember. Share what nobody changes.
+
+148
+00:08:20,982 --> 00:08:22,912
+And change what nobody shares.
+
+149
+00:08:23,292 --> 00:08:27,238
+Next, the walk through the graph. The place where Rust helped us the most.
+

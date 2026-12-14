@@ -1,0 +1,580 @@
+1
+00:00:00,600 --> 00:00:04,569
+Speed is what people talk about. But ask someone who's used Rust for
+
+2
+00:00:04,569 --> 00:00:08,130
+years. They'll say: it's the bugs that I don't have any more.
+
+3
+00:00:08,510 --> 00:00:12,728
+Today, five small mistakes. All of them are the kind that you find in a
+
+4
+00:00:12,728 --> 00:00:15,223
+search system. We make each one in Python,
+
+5
+00:00:15,223 --> 00:00:17,897
+and look at what comes out. And then in Rust.
+
+6
+00:00:18,277 --> 00:00:21,091
+And at the end, the mistakes that Rust doesn't catch.
+
+7
+00:00:21,091 --> 00:00:22,949
+Because we made some of those, too.
+
+8
+00:00:24,333 --> 00:00:26,625
+The first one. We have four documents.
+
+9
+00:00:26,625 --> 00:00:30,424
+Two are secret. We want to remove them before we show the list.
+
+10
+00:00:30,424 --> 00:00:33,741
+So we go through the list, and remove every secret one.
+
+11
+00:00:34,121 --> 00:00:36,169
+Looks right, doesn't it? Let's run it.
+
+12
+00:00:36,549 --> 00:00:40,943
+Plan, lawsuit, menu. The lawsuit is still there! We've just shown a secret
+
+13
+00:00:40,943 --> 00:00:42,309
+document. And no error.
+
+14
+00:00:42,689 --> 00:00:45,018
+What happened? We're at position one,
+
+15
+00:00:45,018 --> 00:00:49,488
+salaries. We remove it. Now everything behind it moves one to the left.
+
+16
+00:00:49,488 --> 00:00:53,832
+Lawsuit is now at position one. But our loop goes on to position two.
+
+17
+00:00:53,832 --> 00:00:55,532
+It never looked at lawsuit.
+
+18
+00:00:55,912 --> 00:01:00,024
+This mistake only shows when two secret documents stand next to each
+
+19
+00:01:00,024 --> 00:01:02,504
+other. In your test, they probably don't.
+
+20
+00:01:03,900 --> 00:01:06,275
+The same in Rust. It doesn't compile.
+
+21
+00:01:06,275 --> 00:01:10,833
+Cannot borrow docs as mutable, because it's also borrowed as immutable.
+
+22
+00:01:11,213 --> 00:01:14,541
+In normal words: you're reading this list right now.
+
+23
+00:01:14,541 --> 00:01:18,061
+So you may not change it. It's the rule from lesson 31.
+
+24
+00:01:18,061 --> 00:01:20,941
+Many may look, or one may change. Never both.
+
+25
+00:01:21,321 --> 00:01:25,769
+The right way has a name. Retain. Keep only the documents that aren't
+
+26
+00:01:25,769 --> 00:01:28,025
+secret. One line, and it's correct.
+
+27
+00:01:28,025 --> 00:01:31,377
+In Python, you'd write a new list, with a condition.
+
+28
+00:01:31,377 --> 00:01:33,182
+Also one line, also correct.
+
+29
+00:01:33,562 --> 00:01:36,237
+So in both languages, the right way is easy.
+
+30
+00:01:36,237 --> 00:01:38,609
+But Python lets you take the wrong way,
+
+31
+00:01:38,609 --> 00:01:39,642
+and says nothing.
+
+32
+00:01:41,033 --> 00:01:43,538
+Number two. Each document has a rule.
+
+33
+00:01:43,538 --> 00:01:46,383
+Open, or closed. Can this be read? We say:
+
+34
+00:01:46,383 --> 00:01:48,414
+yes, if the rule isn't closed.
+
+35
+00:01:48,794 --> 00:01:51,117
+Now a new document comes in. Lawsuit.
+
+36
+00:01:51,117 --> 00:01:53,691
+And nobody has written a rule for it yet.
+
+37
+00:01:53,691 --> 00:01:55,386
+What does our function say?
+
+38
+00:01:55,766 --> 00:01:59,834
+True. Everybody may read it. Because get returns None for something that
+
+39
+00:01:59,834 --> 00:02:02,038
+it doesn't know. And None isn't closed.
+
+40
+00:02:02,418 --> 00:02:04,768
+In Rust, get can't return just a rule.
+
+41
+00:02:04,768 --> 00:02:07,180
+It returns an Option. Either some rule,
+
+42
+00:02:07,180 --> 00:02:10,890
+or none. Two different things, and you have to open the box,
+
+43
+00:02:10,890 --> 00:02:12,189
+to see what's inside.
+
+44
+00:02:12,569 --> 00:02:15,521
+We list the cases. Some open, yes. Some closed,
+
+45
+00:02:15,521 --> 00:02:18,095
+no. And it doesn't compile! Pattern None,
+
+46
+00:02:18,095 --> 00:02:20,921
+not covered. You've forgotten the third case.
+
+47
+00:02:20,921 --> 00:02:23,748
+So now you have to decide. And you write, no.
+
+48
+00:02:24,128 --> 00:02:27,150
+The compiler doesn't know what the right answer is.
+
+49
+00:02:27,150 --> 00:02:29,344
+But it knows that there's a question.
+
+50
+00:02:29,344 --> 00:02:31,537
+In our own code, we did exactly that:
+
+51
+00:02:31,537 --> 00:02:34,560
+a document without any group is readable by nobody.
+
+52
+00:02:35,966 --> 00:02:39,418
+Number three. We read a page, and remember the style.
+
+53
+00:02:39,418 --> 00:02:42,674
+Bold begins. So we put the old style on the stack.
+
+54
+00:02:42,674 --> 00:02:45,344
+Then we switch bold on. Later, bold ends.
+
+55
+00:02:45,344 --> 00:02:47,102
+We take the old style back.
+
+56
+00:02:47,482 --> 00:02:49,978
+It should be, not bold. But Python says,
+
+57
+00:02:49,978 --> 00:02:53,971
+bold is true. From now on, the whole rest of the report is bold.
+
+58
+00:02:53,971 --> 00:02:57,402
+And our parser thinks that every sentence is a heading.
+
+59
+00:02:57,782 --> 00:02:59,935
+Because the stack didn't get a copy.
+
+60
+00:02:59,935 --> 00:03:02,388
+It got a second name for the same object.
+
+61
+00:03:02,388 --> 00:03:04,481
+If you change one, you change both.
+
+62
+00:03:04,861 --> 00:03:07,515
+In Rust, push takes the style away from you.
+
+63
+00:03:07,515 --> 00:03:09,989
+It moved. And then you want to change it?
+
+64
+00:03:09,989 --> 00:03:12,885
+Assign to part of moved value. You gave it away,
+
+65
+00:03:12,885 --> 00:03:14,333
+it isn't yours any more.
+
+66
+00:03:14,713 --> 00:03:18,016
+So again, you have to decide. Do I want a copy?
+
+67
+00:03:18,016 --> 00:03:22,937
+Then say so. In our real parser, style is a tiny type that Rust copies
+
+68
+00:03:22,937 --> 00:03:25,678
+automatically. One word above it. Copy.
+
+69
+00:03:27,066 --> 00:03:31,395
+Number four is my favorite, because it's so quiet.
+
+70
+00:03:31,395 --> 00:03:36,156
+Small vectors, made of bytes. 384 times the number 100.
+
+71
+00:03:36,156 --> 00:03:40,571
+We compare it with itself. The right answer is 384,
+
+72
+00:03:40,571 --> 00:03:43,514
+times 100, times 100. 3.8 million.
+
+73
+00:03:43,894 --> 00:03:46,668
+NumPy says: zero. No warning. Zero.
+
+74
+00:03:47,048 --> 00:03:51,053
+Bytes times bytes gives bytes. And a byte ends at 127.
+
+75
+00:03:51,053 --> 00:03:55,206
+So it wraps around, like an old car's kilometer counter.
+
+76
+00:03:55,206 --> 00:03:59,805
+Again and again. And here, it happens to land exactly on zero.
+
+77
+00:04:00,185 --> 00:04:03,006
+In real data, you'd get random small numbers.
+
+78
+00:04:03,006 --> 00:04:05,451
+Your search runs. It returns documents.
+
+79
+00:04:05,451 --> 00:04:08,398
+Just the wrong ones. And you'd blame the model.
+
+80
+00:04:08,778 --> 00:04:11,706
+In Rust, we write: the sum should be 32 bits.
+
+81
+00:04:11,706 --> 00:04:15,480
+And the compiler says, you can't get that by adding bytes.
+
+82
+00:04:15,480 --> 00:04:19,189
+So you have to write down where the number grows. as i32.
+
+83
+00:04:19,569 --> 00:04:23,849
+But Rust isn't perfect here! If you really ask for a sum in bytes,
+
+84
+00:04:23,849 --> 00:04:27,027
+then it stops with an error in the debug version.
+
+85
+00:04:27,027 --> 00:04:29,816
+In the release version, it also gives zero.
+
+86
+00:04:29,816 --> 00:04:32,540
+Silently. So run your tests in debug, too.
+
+87
+00:04:33,933 --> 00:04:36,973
+And number five, you already know. 14 threads,
+
+88
+00:04:36,973 --> 00:04:41,270
+one counter. Python without the lock loses nine of ten additions.
+
+89
+00:04:41,270 --> 00:04:42,658
+Rust doesn't compile.
+
+90
+00:04:43,038 --> 00:04:46,572
+Now look at all five together. What do they have in common?
+
+91
+00:04:46,572 --> 00:04:49,028
+In Python, not one of them gave an error.
+
+92
+00:04:49,028 --> 00:04:52,382
+The program runs to the end, and prints something wrong.
+
+93
+00:04:52,762 --> 00:04:55,379
+In a search system, a crash is a good bug.
+
+94
+00:04:55,379 --> 00:04:59,428
+You see it, and you fix it. The bad ones are the wrong documents,
+
+95
+00:04:59,428 --> 00:05:01,360
+that nobody notices for months.
+
+96
+00:05:01,740 --> 00:05:05,440
+And these five aren't exotic. Change a list while you read it.
+
+97
+00:05:05,440 --> 00:05:08,902
+Forget the empty case. Share something without knowing it.
+
+98
+00:05:08,902 --> 00:05:12,065
+A number that's too big. These are everyday mistakes.
+
+99
+00:05:13,466 --> 00:05:16,168
+Now let's be honest. What does Rust not catch?
+
+100
+00:05:16,168 --> 00:05:18,458
+These four compile without any problem.
+
+101
+00:05:18,838 --> 00:05:22,071
+Not a number. Remember the mask in lesson 20?
+
+102
+00:05:22,071 --> 00:05:25,878
+A Rust library uses the smallest 32 bit number there.
+
+103
+00:05:25,878 --> 00:05:28,751
+In 16 bits, that becomes minus infinity.
+
+104
+00:05:28,751 --> 00:05:31,552
+And zero times infinity isn't a number.
+
+105
+00:05:31,552 --> 00:05:34,856
+It breaks every vector. The types are perfect.
+
+106
+00:05:34,856 --> 00:05:38,017
+Only a test can find it. So now we have one.
+
+107
+00:05:38,397 --> 00:05:41,089
+Wrong logic. If I write or, instead of and,
+
+108
+00:05:41,089 --> 00:05:43,531
+in the permission check, Rust is happy.
+
+109
+00:05:43,531 --> 00:05:46,098
+The types are fine. The meaning is wrong.
+
+110
+00:05:46,098 --> 00:05:49,917
+That's why we compare every search with a simple, slow check.
+
+111
+00:05:50,297 --> 00:05:53,140
+Waiting in a circle. Thread A holds lock one,
+
+112
+00:05:53,140 --> 00:05:55,604
+and wants lock two. Thread B holds two,
+
+113
+00:05:55,604 --> 00:05:59,079
+and wants one. Both wait forever. Rust calls that safe.
+
+114
+00:05:59,079 --> 00:06:03,438
+Because nothing is destroyed. It's just that nothing happens, either.
+
+115
+00:06:03,818 --> 00:06:06,165
+And wrong numbers in, wrong numbers out.
+
+116
+00:06:06,165 --> 00:06:10,389
+If your test data is wrong, then no compiler in the world will tell you.
+
+117
+00:06:10,769 --> 00:06:14,903
+So Rust doesn't replace tests. It removes the boring half of the bugs.
+
+118
+00:06:14,903 --> 00:06:17,916
+Then your tests have time for the interesting half.
+
+119
+00:06:19,300 --> 00:06:22,202
+And what does it cost? The compiler needs time.
+
+120
+00:06:22,202 --> 00:06:26,587
+Our small comparison program, about nine seconds for a full build after
+
+121
+00:06:26,587 --> 00:06:30,230
+every change. If you only want to know whether it compiles,
+
+122
+00:06:30,230 --> 00:06:32,391
+a quarter of a second. With Python,
+
+123
+00:06:32,391 --> 00:06:33,380
+you just run it.
+
+124
+00:06:33,760 --> 00:06:36,186
+For quick experiments, that's annoying.
+
+125
+00:06:36,186 --> 00:06:38,737
+You want to try ten ideas in ten minutes.
+
+126
+00:06:38,737 --> 00:06:42,720
+So we made all our charts and statistics in Python, not in Rust.
+
+127
+00:06:43,100 --> 00:06:45,591
+And there's the learning. In the first weeks,
+
+128
+00:06:45,591 --> 00:06:47,639
+you'll fight with the borrow checker.
+
+129
+00:06:47,639 --> 00:06:49,965
+You'll be sure that your program is right,
+
+130
+00:06:49,965 --> 00:06:52,401
+and the compiler is wrong. It usually isn't.
+
+131
+00:06:52,781 --> 00:06:55,210
+There's help for Python, too. Type hints,
+
+132
+00:06:55,210 --> 00:06:58,290
+with a checker like mypy. We tried it on number two,
+
+133
+00:06:58,290 --> 00:07:01,134
+the forgotten None. Our one-line version passed.
+
+134
+00:07:01,134 --> 00:07:03,504
+No complaint! But if you list the cases,
+
+135
+00:07:03,504 --> 00:07:06,051
+like in Rust, then it says: missing return.
+
+136
+00:07:06,051 --> 00:07:09,784
+So it helps, if you write your code in a way that lets it help.
+
+137
+00:07:11,200 --> 00:07:15,365
+Check yourself. Why does changing a list while reading it not compile in
+
+138
+00:07:15,365 --> 00:07:17,621
+Rust, although there's only one thread?
+
+139
+00:07:21,501 --> 00:07:23,656
+The loop has borrowed the list, to read it.
+
+140
+00:07:24,036 --> 00:07:27,871
+Remove wants to change it. So it needs the list for itself alone.
+
+141
+00:07:27,871 --> 00:07:29,582
+Both together aren't allowed.
+
+142
+00:07:29,962 --> 00:07:31,904
+It's the same rule, with one thread,
+
+143
+00:07:31,904 --> 00:07:32,821
+or with fourteen.
+
+144
+00:07:34,233 --> 00:07:38,457
+Remember. A crash is a good bug. A quiet wrong answer is a bad one.
+
+145
+00:07:38,837 --> 00:07:41,866
+In the last lesson, we bring both languages together.
+

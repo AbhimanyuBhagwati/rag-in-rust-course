@@ -1,0 +1,680 @@
+1
+00:00:00,600 --> 00:00:03,440
+In a company, not everyone may read everything.
+
+2
+00:00:03,440 --> 00:00:05,616
+Salaries, contracts, health records.
+
+3
+00:00:05,616 --> 00:00:07,128
+Search must respect that.
+
+4
+00:00:07,507 --> 00:00:10,083
+Doing it safely is easy. Doing it safely,
+
+5
+00:00:10,083 --> 00:00:13,161
+and still finding good answers, is the hard part.
+
+6
+00:00:13,541 --> 00:00:16,132
+You'll see a failure that no alarm catches.
+
+7
+00:00:16,132 --> 00:00:18,362
+And a one-line formula that fixes it.
+
+8
+00:00:19,766 --> 00:00:24,185
+First, the rules. A document has a list of groups that may read it,
+
+9
+00:00:24,185 --> 00:00:27,615
+and sometimes a list that may not. Deny always wins.
+
+10
+00:00:27,615 --> 00:00:31,045
+And a document without groups is readable by nobody.
+
+11
+00:00:31,045 --> 00:00:32,694
+If in doubt, it's closed.
+
+12
+00:00:33,074 --> 00:00:37,483
+A user is a set of groups. We store it as a bitset:
+
+13
+00:00:37,483 --> 00:00:41,547
+1,024 bits, 128 bytes. Is the user in group 70?
+
+14
+00:00:41,547 --> 00:00:42,930
+Look at one bit.
+
+15
+00:00:43,310 --> 00:00:47,086
+A document has only a few groups, so a short list is smaller there.
+
+16
+00:00:47,466 --> 00:00:49,995
+And there's only one function that decides.
+
+17
+00:00:49,995 --> 00:00:54,112
+Every search path calls it. If you have the same rule in three places,
+
+18
+00:00:54,112 --> 00:00:56,170
+one day, one of them will be wrong.
+
+19
+00:00:57,566 --> 00:01:01,227
+Now search. The obvious design is called post-filtering.
+
+20
+00:01:01,227 --> 00:01:04,691
+Search first, then remove what the user may not read.
+
+21
+00:01:05,072 --> 00:01:08,367
+Watch. Violet documents are readable for this user.
+
+22
+00:01:08,367 --> 00:01:11,469
+Orange is the question. We find the nearest ten.
+
+23
+00:01:11,469 --> 00:01:13,925
+Then we throw away the forbidden ones.
+
+24
+00:01:14,305 --> 00:01:17,032
+One is left. The user asked for ten results,
+
+25
+00:01:17,032 --> 00:01:20,998
+and gets one. And other good, readable documents are on the map.
+
+26
+00:01:20,998 --> 00:01:22,795
+We just never looked at them.
+
+27
+00:01:24,199 --> 00:01:28,233
+The math is simple. If you may read a fraction p of all documents,
+
+28
+00:01:28,233 --> 00:01:31,410
+then only about a fraction p of the results survive.
+
+29
+00:01:31,790 --> 00:01:35,467
+With a list of 100 candidates, and one percent access,
+
+30
+00:01:35,467 --> 00:01:36,761
+one result is left.
+
+31
+00:01:37,141 --> 00:01:41,146
+Here's our measurement, on a million Wikipedia passages.
+
+32
+00:01:41,146 --> 00:01:46,010
+Users who see almost everything get 95 percent of the right results.
+
+33
+00:01:46,010 --> 00:01:48,871
+At 8 percent access, 75. At one percent,
+
+34
+00:01:48,871 --> 00:01:51,946
+9. At a tenth of a percent, almost nothing.
+
+35
+00:01:52,326 --> 00:01:54,544
+And here's what makes it dangerous.
+
+36
+00:01:54,544 --> 00:01:59,044
+There's no error. The page loads. It just looks like the company has no
+
+37
+00:01:59,044 --> 00:02:02,466
+document about it. Your average dashboard stays green,
+
+38
+00:02:02,466 --> 00:02:05,318
+because most tests run with an admin account.
+
+39
+00:02:06,733 --> 00:02:08,952
+So check permissions during the walk.
+
+40
+00:02:08,952 --> 00:02:11,591
+First idea: simply skip forbidden documents,
+
+41
+00:02:11,591 --> 00:02:13,090
+as if they weren't there.
+
+42
+00:02:13,470 --> 00:02:17,646
+But then the graph falls apart. If only one in a hundred documents is
+
+43
+00:02:17,646 --> 00:02:20,672
+readable, your neighbors are almost all forbidden.
+
+44
+00:02:20,672 --> 00:02:22,004
+There's nowhere to go.
+
+45
+00:02:22,384 --> 00:02:25,402
+A cleverer version jumps over a forbidden neighbor,
+
+46
+00:02:25,402 --> 00:02:29,664
+to the neighbor's neighbors. That works above about five percent access.
+
+47
+00:02:29,664 --> 00:02:33,157
+At a tenth of a percent, it finds 4 percent of the answers.
+
+48
+00:02:33,537 --> 00:02:36,462
+The right idea is, walk through the forbidden ones,
+
+49
+00:02:36,462 --> 00:02:40,363
+but never return them. They're like private land with a public path.
+
+50
+00:02:40,363 --> 00:02:42,198
+You may cross. You may not stay.
+
+51
+00:02:42,578 --> 00:02:45,844
+In this picture, the walk touches 49 documents,
+
+52
+00:02:45,844 --> 00:02:51,751
+and returns 4 readable ones. And only readable documents count toward the list of ef.
+
+53
+00:02:53,166 --> 00:02:57,211
+Here's that walk in code. It's the beam search from the last lesson,
+
+54
+00:02:57,211 --> 00:02:58,222
+with two changes.
+
+55
+00:02:58,602 --> 00:03:01,452
+Every new neighbor is scored. If it's promising,
+
+56
+00:03:01,452 --> 00:03:03,945
+it goes into the list of points to expand.
+
+57
+00:03:03,945 --> 00:03:06,261
+That part doesn't ask about permission.
+
+58
+00:03:06,641 --> 00:03:09,926
+Only if it's readable, it also goes into the results.
+
+59
+00:03:09,926 --> 00:03:13,212
+That's the second if. That single line is the filter.
+
+60
+00:03:13,591 --> 00:03:18,254
+And the stop rule changed. We only stop when the result list is full,
+
+61
+00:03:18,254 --> 00:03:21,430
+with readable documents. So with little access,
+
+62
+00:03:21,430 --> 00:03:24,538
+the walk goes on, and on. It's always correct,
+
+63
+00:03:24,538 --> 00:03:27,781
+but it can be slow. At a hundredth of a percent,
+
+64
+00:03:27,781 --> 00:03:28,930
+244 milliseconds.
+
+65
+00:03:30,333 --> 00:03:34,994
+Think about that person. They can read 96 documents out of a million.
+
+66
+00:03:34,994 --> 00:03:38,034
+Why walk a graph at all? Just look at all 96.
+
+67
+00:03:38,414 --> 00:03:41,110
+We keep a list of documents for every group.
+
+68
+00:03:41,110 --> 00:03:44,480
+Go through the user's groups, and score every document.
+
+69
+00:03:44,480 --> 00:03:46,563
+Four microseconds. And it's exact.
+
+70
+00:03:46,944 --> 00:03:50,246
+So the index is wonderful for people who can read a lot.
+
+71
+00:03:50,246 --> 00:03:52,783
+And useless for people who can read little.
+
+72
+00:03:52,783 --> 00:03:54,965
+The right move depends on the person.
+
+73
+00:03:56,366 --> 00:03:59,035
+When exactly should we switch? Let's derive it.
+
+74
+00:03:59,035 --> 00:04:00,227
+It takes three lines.
+
+75
+00:04:00,607 --> 00:04:04,568
+Let n be all documents, and r the number this user can read.
+
+76
+00:04:04,568 --> 00:04:07,605
+A scan looks at r documents. So its cost is r.
+
+77
+00:04:07,985 --> 00:04:10,746
+A walk needs ef readable documents.
+
+78
+00:04:10,746 --> 00:04:14,295
+Only r out of n are readable. So to find one,
+
+79
+00:04:14,295 --> 00:04:17,371
+it must visit n over r. And to find ef,
+
+80
+00:04:17,371 --> 00:04:21,000
+ef times n over r. With a constant c in front,
+
+81
+00:04:21,000 --> 00:04:23,366
+for the overhead of the graph.
+
+82
+00:04:23,746 --> 00:04:27,034
+Set both equal. r squared is c times ef times n.
+
+83
+00:04:27,034 --> 00:04:29,912
+Take the root. That's the switching point.
+
+84
+00:04:30,292 --> 00:04:34,162
+Put in our numbers. c is 12, ef is 100,
+
+85
+00:04:34,162 --> 00:04:39,124
+n is a million. The root of 1.2 billion is 34,641.
+
+86
+00:04:39,124 --> 00:04:44,284
+So 3.5 percent of the documents. Can you read fewer?
+
+87
+00:04:44,284 --> 00:04:45,972
+Scan. More? Walk.
+
+88
+00:04:47,366 --> 00:04:50,720
+Is the formula true? We measured both costs,
+
+89
+00:04:50,720 --> 00:04:53,769
+at twelve access levels, for four sizes,
+
+90
+00:04:53,769 --> 00:04:59,333
+and three values of ef. The real crossover at one million is 3.6 percent.
+
+91
+00:04:59,333 --> 00:05:00,934
+The formula says 3.5.
+
+92
+00:05:01,314 --> 00:05:04,511
+The constant c should always be the same.
+
+93
+00:05:04,511 --> 00:05:10,360
+It ranges from 11.9 to 14.6, over an eightfold change in size. Good enough.
+
+94
+00:05:10,740 --> 00:05:13,109
+It isn't perfect. The slope should be 2,
+
+95
+00:05:13,109 --> 00:05:16,427
+and we measured about 1.8. And on a different processor,
+
+96
+00:05:16,427 --> 00:05:20,041
+c will be different. So we ship the command that measures it.
+
+97
+00:05:20,421 --> 00:05:23,139
+And a confession. Our first c was 22.5,
+
+98
+00:05:23,139 --> 00:05:25,578
+from a quick test on a small index.
+
+99
+00:05:25,578 --> 00:05:28,714
+At full size, it switched at the wrong point,
+
+100
+00:05:28,714 --> 00:05:32,965
+and made some users wait longer. Test at the size you'll run.
+
+101
+00:05:34,366 --> 00:05:36,764
+The planner needs r, before searching.
+
+102
+00:05:36,764 --> 00:05:40,928
+Counting exactly would be slow. But an upper bound is nearly free.
+
+103
+00:05:40,928 --> 00:05:43,326
+Add up the sizes of the user's groups.
+
+104
+00:05:43,706 --> 00:05:46,743
+If groups overlap, we count some documents twice,
+
+105
+00:05:46,743 --> 00:05:49,656
+and think the user can read more than they can.
+
+106
+00:05:49,656 --> 00:05:52,384
+Then we might walk, when scanning is faster.
+
+107
+00:05:52,384 --> 00:05:57,466
+That costs time, but never safety. The permission check is the same on both paths.
+
+108
+00:05:57,846 --> 00:06:02,286
+That's a good design principle. An estimate may decide how we do the work.
+
+109
+00:06:02,286 --> 00:06:04,566
+It must never decide who may see what.
+
+110
+00:06:05,966 --> 00:06:08,890
+The result. Grey is post-filtering.
+
+111
+00:06:08,890 --> 00:06:14,988
+Violet is the planner. Recall stays between 0.948 and 0.990 for everyone,
+
+112
+00:06:14,988 --> 00:06:18,580
+from a hundredth of a percent to all of it.
+
+113
+00:06:18,580 --> 00:06:21,838
+The slowest median is 2.1 milliseconds.
+
+114
+00:06:22,218 --> 00:06:25,025
+Compared with FAISS, the famous library,
+
+115
+00:06:25,025 --> 00:06:28,814
+at the same precision. At a tenth of a percent access,
+
+116
+00:06:28,814 --> 00:06:32,252
+FAISS finds 53 percent, and needs 2 milliseconds.
+
+117
+00:06:32,252 --> 00:06:34,357
+We find 99, in six hundredths.
+
+118
+00:06:34,737 --> 00:06:36,995
+But above about five percent access,
+
+119
+00:06:36,995 --> 00:06:41,009
+they're equal. So if most of your users can read most documents,
+
+120
+00:06:41,009 --> 00:06:43,142
+don't build this. Use the library.
+
+121
+00:06:43,522 --> 00:06:45,983
+Always say where your solution does not help.
+
+122
+00:06:45,983 --> 00:06:48,664
+It makes everything else you say more believable.
+
+123
+00:06:50,066 --> 00:06:53,624
+Last, can we trust it? We searched for 60 seconds,
+
+124
+00:06:53,624 --> 00:06:57,182
+on 13 threads, as 100,000 users. At the same time,
+
+125
+00:06:57,182 --> 00:06:59,672
+one thread kept taking groups away,
+
+126
+00:06:59,672 --> 00:07:01,949
+and searched again as that user.
+
+127
+00:07:02,329 --> 00:07:05,707
+3.8 million results. None forbidden.
+
+128
+00:07:05,707 --> 00:07:12,932
+29,254 revocations, and no result after a revocation used the old permission.
+
+129
+00:07:13,312 --> 00:07:18,003
+How does revocation work so fast? A search copies the user's 128 bytes
+
+130
+00:07:18,003 --> 00:07:20,683
+once, when it starts. Take a group away,
+
+131
+00:07:20,683 --> 00:07:25,308
+and the next search sees it. Permissions aren't baked into the index.
+
+132
+00:07:25,308 --> 00:07:26,581
+Nothing is rebuilt.
+
+133
+00:07:26,961 --> 00:07:29,850
+One more trap. If the check itself is wrong,
+
+134
+00:07:29,850 --> 00:07:33,462
+this test can't notice, because it uses the same check.
+
+135
+00:07:33,462 --> 00:07:36,614
+So there's a second version, written separately,
+
+136
+00:07:36,614 --> 00:07:39,569
+and simple. Both agree on 1,000 random cases.
+
+137
+00:07:39,949 --> 00:07:42,286
+That's strong evidence. It isn't a proof.
+
+138
+00:07:42,286 --> 00:07:43,256
+Say it like that.
+
+139
+00:07:44,666 --> 00:07:48,332
+To sum up the options. Post-filtering works with any product,
+
+140
+00:07:48,332 --> 00:07:49,594
+but it fails quietly.
+
+141
+00:07:49,974 --> 00:07:53,086
+One index per role is a good choice with five roles.
+
+142
+00:07:53,086 --> 00:07:56,737
+With a thousand groups, you'd copy your data again and again.
+
+143
+00:07:57,117 --> 00:08:00,914
+Filtering in the walk is right, but slow for people with little access.
+
+144
+00:08:01,294 --> 00:08:04,494
+Counting first, then choosing, is right and fast for all.
+
+145
+00:08:04,874 --> 00:08:07,953
+I chose to count first. And this idea isn't new.
+
+146
+00:08:07,953 --> 00:08:10,198
+Databases have done it for decades.
+
+147
+00:08:10,198 --> 00:08:14,816
+It's called a query planner. Saying so shows that you know your history.
+
+148
+00:08:16,200 --> 00:08:20,936
+Check yourself. Why not just ask the vector database for 1,000 results and
+
+149
+00:08:20,936 --> 00:08:21,768
+filter those?
+
+150
+00:08:25,648 --> 00:08:28,108
+It moves the cliff, but doesn't remove it.
+
+151
+00:08:28,108 --> 00:08:31,623
+With a thousand candidates, and a tenth of a percent access,
+
+152
+00:08:31,623 --> 00:08:33,498
+you still find under 10 percent.
+
+153
+00:08:33,878 --> 00:08:37,652
+And everyone pays for it. Each search takes seven times longer,
+
+154
+00:08:37,652 --> 00:08:39,809
+even for people who can read it all.
+
+155
+00:08:40,189 --> 00:08:44,007
+But it's fine if all your users can read at least five percent or so.
+
+156
+00:08:44,007 --> 00:08:45,501
+So check that number first.
+
+157
+00:08:46,900 --> 00:08:49,082
+Check yourself. Besides search results,
+
+158
+00:08:49,082 --> 00:08:51,209
+where else can a hidden document leak?
+
+159
+00:08:55,089 --> 00:08:57,950
+In counts. A message like, three results hidden,
+
+160
+00:08:57,950 --> 00:08:59,441
+tells me that they exist.
+
+161
+00:08:59,821 --> 00:09:03,612
+In timing. If a search gets slower because of a secret document,
+
+162
+00:09:03,612 --> 00:09:04,856
+that can be measured.
+
+163
+00:09:05,236 --> 00:09:09,221
+And in the language model. Never put forbidden text into the prompt and
+
+164
+00:09:09,221 --> 00:09:13,037
+ask the model to be discreet. And don't share cached answers between
+
+165
+00:09:13,037 --> 00:09:14,665
+people with different rights.
+
+166
+00:09:16,066 --> 00:09:18,110
+Remember. Count first, then choose.
+
+167
+00:09:18,110 --> 00:09:20,505
+And an estimate may decide how we search,
+
+168
+00:09:20,505 --> 00:09:22,082
+but never who may see what.
+
+169
+00:09:22,462 --> 00:09:24,556
+Next, we put the best answers on top.
+
+170
+00:09:24,556 --> 00:09:27,668
+And find out that a great score can come from cheating.
+

@@ -1,0 +1,596 @@
+1
+00:00:00,600 --> 00:00:02,680
+We have a design that sounds right.
+
+2
+00:00:02,680 --> 00:00:05,058
+Sounding right is cheap. Now we test it.
+
+3
+00:00:05,438 --> 00:00:08,110
+You'll see how to grade without hiring anyone,
+
+4
+00:00:08,110 --> 00:00:11,130
+how to find out which part of an idea does the work,
+
+5
+00:00:11,130 --> 00:00:14,441
+and why our first result didn't survive in its full size.
+
+6
+00:00:14,821 --> 00:00:18,106
+And we'll see exactly why Rust was twelve times faster.
+
+7
+00:00:19,500 --> 00:00:22,166
+To grade answers, you need an answer key.
+
+8
+00:00:22,166 --> 00:00:26,198
+People are slow and costly. A model as a judge makes mistakes.
+
+9
+00:00:26,578 --> 00:00:31,409
+We found a third way. American companies must tag the numbers in their
+
+10
+00:00:31,409 --> 00:00:33,893
+reports, so computers can read them.
+
+11
+00:00:33,893 --> 00:00:35,688
+The format is called XBRL.
+
+12
+00:00:36,068 --> 00:00:38,935
+Look. On the page, it says 109,158.
+
+13
+00:00:38,935 --> 00:00:42,787
+The tag says which concept it is, which period,
+
+14
+00:00:42,787 --> 00:00:45,901
+and that the scale is six. That means,
+
+15
+00:00:45,901 --> 00:00:48,441
+times ten to the six. Millions.
+
+16
+00:00:48,821 --> 00:00:53,783
+So the company itself tells us the exact value.
+
+17
+00:00:53,783 --> 00:00:57,056
+135,821 of them, in 55 reports.
+
+18
+00:00:57,436 --> 00:01:01,545
+Take this idea to your job. Before you label data by hand,
+
+19
+00:01:01,545 --> 00:01:04,025
+look for a key that already exists.
+
+20
+00:01:04,025 --> 00:01:07,993
+A database behind a report. A ticket's final resolution.
+
+21
+00:01:07,993 --> 00:01:09,340
+A test that passed.
+
+22
+00:01:10,733 --> 00:01:14,125
+First, test the tool itself. Does our parser see what's there?
+
+23
+00:01:14,505 --> 00:01:17,237
+For 99 percent of the tagged numbers,
+
+24
+00:01:17,237 --> 00:01:19,969
+it finds a row label. For 96 percent,
+
+25
+00:01:19,969 --> 00:01:23,956
+a column header. But for the unit, only 82 and a half.
+
+26
+00:01:24,336 --> 00:01:28,844
+We could also check if it's right. When the header shows a year,
+
+27
+00:01:28,844 --> 00:01:33,424
+does it agree with the tag? Yes, in 96.2 percent of 90,000 cases.
+
+28
+00:01:33,804 --> 00:01:37,291
+So the unit is the weak point. Some filings state it once,
+
+29
+00:01:37,291 --> 00:01:39,396
+pages earlier. We didn't hide this.
+
+30
+00:01:39,396 --> 00:01:43,425
+It's in the paper, and now you know where version two should start.
+
+31
+00:01:44,833 --> 00:01:48,332
+Now the first result. How many numbers keep everything they need?
+
+32
+00:01:48,712 --> 00:01:52,533
+Fixed size, 50 percent. Recursive, 61.
+
+33
+00:01:52,533 --> 00:01:56,456
+Keeping rows whole, 61. And ours, 99.9.
+
+34
+00:01:56,836 --> 00:02:01,199
+Impressed? Don't be. Our chunker and our metric use the same parser.
+
+35
+00:02:01,199 --> 00:02:04,729
+The chunker attaches exactly what the metric looks for.
+
+36
+00:02:04,729 --> 00:02:07,616
+So it must score nearly 100, by construction.
+
+37
+00:02:07,616 --> 00:02:10,376
+It proves that the packing code has no bug.
+
+38
+00:02:10,376 --> 00:02:12,814
+It doesn't prove that it helps anyone.
+
+39
+00:02:13,194 --> 00:02:16,327
+When a number looks perfect, ask how the metric was built.
+
+40
+00:02:16,327 --> 00:02:18,272
+Ask it about your own numbers first.
+
+41
+00:02:18,652 --> 00:02:24,721
+And there's a price. 31,749 pieces instead of 17,915.
+
+42
+00:02:24,721 --> 00:02:29,532
+That's 1.8 times as many vectors to store.
+
+43
+00:02:30,933 --> 00:02:34,104
+So the real test is, does a model answer better?
+
+44
+00:02:34,104 --> 00:02:36,548
+We built 291 questions from the tags,
+
+45
+00:02:36,548 --> 00:02:40,116
+with templates. Like, what was Apple's current assets,
+
+46
+00:02:40,116 --> 00:02:41,173
+as of this date?
+
+47
+00:02:41,553 --> 00:02:43,925
+And we test in two ways. Given chunk:
+
+48
+00:02:43,925 --> 00:02:47,323
+we hand the model the piece that contains the number.
+
+49
+00:02:47,323 --> 00:02:49,951
+That measures reading, alone. End to end:
+
+50
+00:02:49,951 --> 00:02:52,323
+the system must find the piece first.
+
+51
+00:02:52,323 --> 00:02:53,926
+That measures everything.
+
+52
+00:02:54,306 --> 00:02:56,642
+Always separate these two. Otherwise,
+
+53
+00:02:56,642 --> 00:02:59,042
+a search problem hides a reading gain,
+
+54
+00:02:59,042 --> 00:03:00,557
+or the other way around.
+
+55
+00:03:00,937 --> 00:03:04,108
+The model answers in a fixed form: found or not,
+
+56
+00:03:04,108 --> 00:03:08,665
+the number, and the unit. The server only allows tokens that fit this
+
+57
+00:03:08,665 --> 00:03:11,902
+form. So every answer can be graded by a program.
+
+58
+00:03:13,300 --> 00:03:16,963
+Grading isn't just right or wrong. We sort mistakes into kinds,
+
+59
+00:03:16,963 --> 00:03:19,230
+because each kind has a different cure.
+
+60
+00:03:19,610 --> 00:03:22,190
+Right, if digits and unit match the tag,
+
+61
+00:03:22,190 --> 00:03:24,448
+within half a percent. Wrong scale,
+
+62
+00:03:24,448 --> 00:03:26,963
+if only the digits match. Wrong period,
+
+63
+00:03:26,963 --> 00:03:29,414
+if it's another year of the same item.
+
+64
+00:03:29,414 --> 00:03:31,994
+Otherwise, wrong number. And, not found,
+
+65
+00:03:31,994 --> 00:03:33,413
+if the model declines.
+
+66
+00:03:33,793 --> 00:03:37,836
+These categories turned out to be the most useful decision in the whole
+
+67
+00:03:37,836 --> 00:03:41,366
+project. Without them, we'd never have seen what happens next.
+
+68
+00:03:42,766 --> 00:03:46,013
+Here are 291 answers from our 4-billion model,
+
+69
+00:03:46,013 --> 00:03:47,566
+given the right chunk.
+
+70
+00:03:47,946 --> 00:03:51,621
+With the recursive splitter, 22 percent are fully right.
+
+71
+00:03:51,621 --> 00:03:54,049
+With binding, 26. And look at orange.
+
+72
+00:03:54,049 --> 00:03:57,331
+Right digits, wrong scale. A third of all answers.
+
+73
+00:03:57,331 --> 00:03:59,824
+The unit was in the piece, every time.
+
+74
+00:03:59,824 --> 00:04:01,728
+The model just didn't use it.
+
+75
+00:04:02,108 --> 00:04:06,136
+That picture gave us the idea. If the model ignores the caption,
+
+76
+00:04:06,136 --> 00:04:08,653
+put the unit where it's already looking,
+
+77
+00:04:08,653 --> 00:04:10,982
+next to the number. 33 percent right.
+
+78
+00:04:11,362 --> 00:04:14,477
+Being near isn't enough. It has to be where the reader looks.
+
+79
+00:04:15,866 --> 00:04:18,357
+Which part of the context does the work?
+
+80
+00:04:18,357 --> 00:04:20,786
+To find out, remove one part at a time,
+
+81
+00:04:20,786 --> 00:04:23,775
+and test again. That's called an ablation study,
+
+82
+00:04:23,775 --> 00:04:25,893
+and good teams always ask for one.
+
+83
+00:04:26,273 --> 00:04:29,969
+Without the title, minus 3, but the interval crosses zero.
+
+84
+00:04:29,969 --> 00:04:32,646
+We can't tell. Without the notes, minus 2.
+
+85
+00:04:32,646 --> 00:04:35,642
+Also unclear. Only 12 questions had a footnote,
+
+86
+00:04:35,642 --> 00:04:38,637
+so this test could never see a footnote effect.
+
+87
+00:04:38,637 --> 00:04:41,569
+Say that, rather than, footnotes don't matter.
+
+88
+00:04:41,949 --> 00:04:44,872
+Without repeating the header, minus 5. That's real.
+
+89
+00:04:45,252 --> 00:04:49,540
+And without the unit, minus 12. The unit is the piece that matters most.
+
+90
+00:04:50,933 --> 00:04:54,058
+Is this about our chunks, or about the model?
+
+91
+00:04:54,058 --> 00:04:57,739
+We asked 288 fresh questions to both our small model,
+
+92
+00:04:57,739 --> 00:05:00,170
+and one with 30 billion parameters.
+
+93
+00:05:00,550 --> 00:05:04,056
+The small model gained nothing from binding alone.
+
+94
+00:05:04,056 --> 00:05:06,651
+Only the unit on every row helped it.
+
+95
+00:05:06,651 --> 00:05:07,633
+From 21 to 27.
+
+96
+00:05:08,013 --> 00:05:11,547
+The big model jumped from 37 to 50 with binding alone.
+
+97
+00:05:11,547 --> 00:05:16,193
+It reads the caption. The unit on every row added just two more points,
+
+98
+00:05:16,193 --> 00:05:17,698
+and that could be luck.
+
+99
+00:05:18,078 --> 00:05:20,707
+So the right chunk depends on who reads it.
+
+100
+00:05:20,707 --> 00:05:24,803
+And here's the practical advice. Write the unit on the rows anyway.
+
+101
+00:05:24,803 --> 00:05:27,921
+It helps the small model, doesn't hurt the big one,
+
+102
+00:05:27,921 --> 00:05:30,366
+and costs about ten tokens per question.
+
+103
+00:05:31,766 --> 00:05:34,966
+And end to end, when the system must find the chunk itself?
+
+104
+00:05:35,346 --> 00:05:40,360
+The gain shrinks to 2.9 points, and the interval includes zero. Not shown.
+
+105
+00:05:40,740 --> 00:05:44,991
+Why? The right number was missing from the search results for more than 60
+
+106
+00:05:44,991 --> 00:05:49,529
+percent of the questions. Better chunks can't fix a chunk that was never found.
+
+107
+00:05:49,909 --> 00:05:53,617
+That's the honest conclusion. Chunking alone improves reading.
+
+108
+00:05:53,617 --> 00:05:55,830
+The next win has to come from search.
+
+109
+00:05:55,830 --> 00:05:59,957
+A negative result like this tells you where to spend your next month.
+
+110
+00:06:01,366 --> 00:06:05,006
+Now the speed. Same 55 reports, one core.
+
+111
+00:06:05,006 --> 00:06:08,911
+A common Python pipeline takes 19.8 seconds.
+
+112
+00:06:08,911 --> 00:06:11,841
+Ours, 1.6. And it does more work.
+
+113
+00:06:12,221 --> 00:06:15,619
+Why? It isn't that Rust is magic. Python builds a tree,
+
+114
+00:06:15,619 --> 00:06:19,758
+with one object for every tag, and follows pointers through memory.
+
+115
+00:06:19,758 --> 00:06:22,785
+We go through the bytes once, from front to back.
+
+116
+00:06:22,785 --> 00:06:24,082
+Processors love that.
+
+117
+00:06:24,462 --> 00:06:28,658
+The jump to the next tag uses a fast search that checks many bytes per
+
+118
+00:06:28,658 --> 00:06:31,236
+instruction. And there's almost no copying,
+
+119
+00:06:31,236 --> 00:06:32,974
+because everything is a span.
+
+120
+00:06:33,354 --> 00:06:35,712
+With 14 cores, a quarter of a second.
+
+121
+00:06:35,712 --> 00:06:38,833
+One line of code, a parallel loop over the files.
+
+122
+00:06:38,833 --> 00:06:41,063
+Reports don't depend on each other,
+
+123
+00:06:41,063 --> 00:06:42,784
+so there's nothing to lock.
+
+124
+00:06:43,164 --> 00:06:45,618
+Is it important? Chunking happens once.
+
+125
+00:06:45,618 --> 00:06:48,450
+Embedding is slower. The real win is for you:
+
+126
+00:06:48,450 --> 00:06:51,156
+change a rule, and test it on every report,
+
+127
+00:06:51,156 --> 00:06:53,233
+before you reach for your coffee.
+
+128
+00:06:54,633 --> 00:07:00,308
+Check yourself. Your chunker scores 99.9% on your own metric. Is that good?
+
+129
+00:07:04,188 --> 00:07:07,093
+No. The metric and the chunker share one parser.
+
+130
+00:07:07,093 --> 00:07:08,668
+It's true by construction.
+
+131
+00:07:09,048 --> 00:07:11,650
+I use it as a bug check, like a unit test.
+
+132
+00:07:12,030 --> 00:07:14,831
+The evidence is elsewhere. Answers,
+
+133
+00:07:14,831 --> 00:07:17,953
+graded against the companies' own tags.
+
+134
+00:07:17,953 --> 00:07:23,956
+30 percent right, against 21. The interval goes from plus 4.6 to plus 13.5.
+
+135
+00:07:25,366 --> 00:07:28,502
+Check yourself. What did project one show, and what not?
+
+136
+00:07:32,382 --> 00:07:36,472
+The problem first. Popular splitters separate the numbers in a table from
+
+137
+00:07:36,472 --> 00:07:37,929
+their unit and their year.
+
+138
+00:07:38,309 --> 00:07:42,630
+The method. A parser and chunker in Rust keeps this context with every
+
+139
+00:07:42,630 --> 00:07:46,395
+piece. And it's graded with tags the companies had published,
+
+140
+00:07:46,395 --> 00:07:47,568
+so no human labels.
+
+141
+00:07:47,948 --> 00:07:51,923
+The result. Nine points more fully right answers with a small model,
+
+142
+00:07:51,923 --> 00:07:54,028
+and twelve times faster than Python.
+
+143
+00:07:54,408 --> 00:07:56,545
+And what it didn't show. End to end,
+
+144
+00:07:56,545 --> 00:08:00,821
+the gain wasn't proven, because search missed the chunk six times out of
+
+145
+00:08:00,821 --> 00:08:03,197
+ten. So search is the next thing to fix.
+
+146
+00:08:04,600 --> 00:08:07,022
+Remember. Separate reading from finding.
+
+147
+00:08:07,022 --> 00:08:10,475
+Grade the kind of mistake. And doubt every perfect score,
+
+148
+00:08:10,475 --> 00:08:11,384
+your own first.
+
+149
+00:08:11,764 --> 00:08:13,684
+Next, we train something, by hand.
+

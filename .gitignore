@@ -1,0 +1,11 @@
+target/
+envs/
+models/
+__pycache__/
+.DS_Store
+*.log
+build/
+bench/tmp/
+data/
+video/voice/
+video/out/

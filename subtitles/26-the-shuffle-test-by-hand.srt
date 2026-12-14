@@ -1,0 +1,596 @@
+1
+00:00:00,600 --> 00:00:03,257
+You have a chatbot, and a new version of it.
+
+2
+00:00:03,257 --> 00:00:07,304
+You ask both the same questions. The new one gets a few less right.
+
+3
+00:00:07,304 --> 00:00:09,538
+Is it worse? Or was it just bad luck?
+
+4
+00:00:09,918 --> 00:00:13,079
+Today we compute the answer with paper and pencil.
+
+5
+00:00:13,079 --> 00:00:16,809
+Three questions, a few cards, and one small multiplication.
+
+6
+00:00:17,189 --> 00:00:20,477
+Then we run the same 20 lines of code on a real release,
+
+7
+00:00:20,477 --> 00:00:22,650
+and see how fast it finds the damage.
+
+8
+00:00:24,066 --> 00:00:26,502
+First, where does the luck come from?
+
+9
+00:00:26,502 --> 00:00:29,530
+Our test has 100 questions with known answers.
+
+10
+00:00:29,530 --> 00:00:32,493
+We asked the same bot each question 16 times.
+
+11
+00:00:32,873 --> 00:00:36,685
+96 of the 100 questions always gave the same result.
+
+12
+00:00:36,685 --> 00:00:40,498
+Always right, or always wrong. Only 4 were unsteady.
+
+13
+00:00:40,498 --> 00:00:45,630
+Sometimes right, sometimes wrong. All the noise comes from these four.
+
+14
+00:00:46,010 --> 00:00:48,346
+And still, that's enough to fool you.
+
+15
+00:00:48,346 --> 00:00:51,565
+Run the same version twice, and compare the totals.
+
+16
+00:00:51,565 --> 00:00:55,037
+In 35 percent of all cases, the second run looks worse.
+
+17
+00:00:55,037 --> 00:00:57,626
+So a rule like, block if the score drops,
+
+18
+00:00:57,626 --> 00:00:59,898
+would stop every third good release.
+
+19
+00:01:00,278 --> 00:01:02,812
+So the question is never, did the number fall?
+
+20
+00:01:02,812 --> 00:01:05,292
+It's, did it fall more than luck can explain?
+
+21
+00:01:06,700 --> 00:01:10,314
+Take one question. We ask the old version 5 times,
+
+22
+00:01:10,314 --> 00:01:14,218
+and the new one 5 times. The old one is right 5 times.
+
+23
+00:01:14,218 --> 00:01:18,049
+The new one, 3 times. Together, 8 right, and 2 wrong.
+
+24
+00:01:18,429 --> 00:01:20,880
+Now assume that nothing has changed.
+
+25
+00:01:20,880 --> 00:01:25,101
+Then old and new are only labels. Write each answer on a card.
+
+26
+00:01:25,101 --> 00:01:27,825
+Ten cards, 8 green, 2 red. Shuffle them,
+
+27
+00:01:27,825 --> 00:01:31,161
+and deal five to the left, and five to the right.
+
+28
+00:01:31,161 --> 00:01:33,000
+Any deal is equally likely.
+
+29
+00:01:33,380 --> 00:01:38,136
+How likely is it that all 5 cards on the left are green?
+
+30
+00:01:38,136 --> 00:01:41,193
+Count. Choose 5 of the 8 green ones,
+
+31
+00:01:41,193 --> 00:01:44,250
+and none of the 2 red ones. 56 ways.
+
+32
+00:01:44,250 --> 00:01:49,091
+In total, there are 252 ways to choose 5 cards out of 10.
+
+33
+00:01:49,091 --> 00:01:51,300
+56 over 252 is 22 percent.
+
+34
+00:01:51,680 --> 00:01:54,725
+And 4 green cards on the left, 140 ways,
+
+35
+00:01:54,725 --> 00:01:57,618
+56 percent. 3 green cards, 22 percent.
+
+36
+00:01:57,618 --> 00:02:02,338
+Fewer than 3 is impossible, because there are only 2 red ones.
+
+37
+00:02:02,338 --> 00:02:05,307
+So here's the complete picture of luck,
+
+38
+00:02:05,307 --> 00:02:06,677
+for this question.
+
+39
+00:02:08,066 --> 00:02:11,978
+Is it always the question with the biggest gap that matters?
+
+40
+00:02:11,978 --> 00:02:16,802
+Look at two special cases. A question that both versions always get right.
+
+41
+00:02:16,802 --> 00:02:19,931
+Ten green cards. However you deal, it's 5 and 5.
+
+42
+00:02:19,931 --> 00:02:22,082
+There's only one possible result.
+
+43
+00:02:22,462 --> 00:02:25,953
+Such a question carries no information about a change.
+
+44
+00:02:25,953 --> 00:02:28,281
+The code skips it. In our real test,
+
+45
+00:02:28,281 --> 00:02:30,932
+that's more than 90 of the 100 questions.
+
+46
+00:02:31,312 --> 00:02:33,996
+And the strongest possible question?
+
+47
+00:02:33,996 --> 00:02:37,054
+Old 5 of 5, new 0 of 5. Five green cards,
+
+48
+00:02:37,054 --> 00:02:42,499
+five red ones. There's just one deal out of 252 that puts all green cards
+
+49
+00:02:42,499 --> 00:02:47,347
+on the left. 0.4 percent. A single question can already be strong
+
+50
+00:02:47,347 --> 00:02:50,106
+evidence, if you ask it often enough.
+
+51
+00:02:50,486 --> 00:02:54,240
+With only one answer per version, this would be impossible.
+
+52
+00:02:54,240 --> 00:02:57,484
+One green and one red card. The chance is one half.
+
+53
+00:02:57,484 --> 00:03:01,110
+That's why we repeat questions. Repeating buys certainty.
+
+54
+00:03:02,500 --> 00:03:05,367
+Now three questions. Old against new:
+
+55
+00:03:05,367 --> 00:03:08,157
+5 and 3. 4 and 1. 2 and 2. Together,
+
+56
+00:03:08,157 --> 00:03:11,025
+the old version has 11 right answers,
+
+57
+00:03:11,025 --> 00:03:12,420
+and the new one 6.
+
+58
+00:03:12,800 --> 00:03:15,599
+For each question, we have its own picture of luck.
+
+59
+00:03:15,599 --> 00:03:17,685
+How do we get the picture for the sum?
+
+60
+00:03:18,065 --> 00:03:20,852
+Combine the first two. To get a sum of 8,
+
+61
+00:03:20,852 --> 00:03:23,707
+for example, you need 5 and 3, or 4 and 4.
+
+62
+00:03:23,707 --> 00:03:26,494
+Multiply the chances of each combination,
+
+63
+00:03:26,494 --> 00:03:29,553
+and add them up. That's called a convolution.
+
+64
+00:03:29,553 --> 00:03:31,185
+In code, it's two loops.
+
+65
+00:03:31,565 --> 00:03:34,296
+Then combine the result with the third question.
+
+66
+00:03:34,296 --> 00:03:37,368
+Now we have the distribution for the sum of all three.
+
+67
+00:03:37,748 --> 00:03:40,899
+We saw 11. How much of the area lies at 11,
+
+68
+00:03:40,899 --> 00:03:44,490
+or above? 6.4 percent. So if nothing had changed,
+
+69
+00:03:44,490 --> 00:03:48,228
+we'd still see a gap this large in one of 16 cases.
+
+70
+00:03:48,228 --> 00:03:51,380
+That's suspicious, but not enough to block.
+
+71
+00:03:52,766 --> 00:03:57,006
+Now the real case. The new version has a fault that nobody noticed.
+
+72
+00:03:57,006 --> 00:04:00,486
+10 percent of the documents are missing from its index.
+
+73
+00:04:00,486 --> 00:04:02,067
+Like after a failed copy.
+
+74
+00:04:02,447 --> 00:04:06,420
+After the first pass over 100 questions,
+
+75
+00:04:06,420 --> 00:04:10,889
+it's 76 right against 71. The chance of luck,
+
+76
+00:04:10,889 --> 00:04:15,061
+6 percent. A second pass. 152 against 143.
+
+77
+00:04:15,061 --> 00:04:17,146
+0.4 percent. Blocked.
+
+78
+00:04:17,526 --> 00:04:22,269
+Look at which questions did it. Only these eight carried information.
+
+79
+00:04:22,269 --> 00:04:25,294
+One went from 5 of 5 to 0 of 5. Another one,
+
+80
+00:04:25,294 --> 00:04:28,387
+too. And one went the other way, from 0 to 5.
+
+81
+00:04:28,387 --> 00:04:31,412
+The loss of documents had even helped there.
+
+82
+00:04:31,412 --> 00:04:33,611
+The test counts both directions.
+
+83
+00:04:33,991 --> 00:04:36,460
+Total score: from 75 to 72 percent.
+
+84
+00:04:36,460 --> 00:04:39,070
+Three points. In a normal comparison,
+
+85
+00:04:39,070 --> 00:04:42,597
+nobody would have noticed. Because we asked again,
+
+86
+00:04:42,597 --> 00:04:45,771
+and because we compared question by question,
+
+87
+00:04:45,771 --> 00:04:47,111
+it took two passes.
+
+88
+00:04:48,500 --> 00:04:51,804
+Why did we block at 1 percent, and not at the usual 5?
+
+89
+00:04:51,804 --> 00:04:54,802
+Because we look five times. Once after each pass.
+
+90
+00:04:54,802 --> 00:04:57,310
+Each look is another chance to be fooled.
+
+91
+00:04:57,690 --> 00:05:01,419
+The simple repair: divide 5 percent by the number of looks.
+
+92
+00:05:01,419 --> 00:05:05,210
+One percent each. Then the total risk stays under 5 percent.
+
+93
+00:05:05,210 --> 00:05:07,738
+That's called the Bonferroni correction.
+
+94
+00:05:08,118 --> 00:05:12,309
+We simulated 3,000 releases where nothing had changed.
+
+95
+00:05:12,309 --> 00:05:17,042
+With the 1 percent rule, 0.6 percent were blocked by mistake.
+
+96
+00:05:17,042 --> 00:05:19,681
+With 5 percent at every look, 4.5.
+
+97
+00:05:20,061 --> 00:05:23,263
+And 3,000 releases with the missing documents.
+
+98
+00:05:23,263 --> 00:05:27,162
+After five passes, the 1 percent rule caught 95 percent.
+
+99
+00:05:27,162 --> 00:05:29,042
+Half of them by pass three.
+
+100
+00:05:29,422 --> 00:05:33,222
+By the way, the false alarms are even rarer than promised.
+
+101
+00:05:33,222 --> 00:05:38,070
+With so few unsteady questions, only a few different results are possible.
+
+102
+00:05:38,070 --> 00:05:40,494
+The test can't hit 5 percent exactly,
+
+103
+00:05:40,494 --> 00:05:43,246
+so it stays below. It's careful by nature.
+
+104
+00:05:44,633 --> 00:05:48,867
+There's a second way to decide, and it lets you look as often as you like.
+
+105
+00:05:48,867 --> 00:05:50,870
+Betting. You start with one dollar.
+
+106
+00:05:50,870 --> 00:05:54,361
+Before each question, you bet that the old version is better.
+
+107
+00:05:54,741 --> 00:05:57,753
+Draw a random question. Ask both versions once.
+
+108
+00:05:57,753 --> 00:06:00,189
+If only the old one is right, you win.
+
+109
+00:06:00,189 --> 00:06:03,201
+Your money grows by your stake, say 20 percent.
+
+110
+00:06:03,201 --> 00:06:06,406
+If only the new one is right, you lose 20 percent.
+
+111
+00:06:06,406 --> 00:06:09,354
+If both give the same result, nothing happens.
+
+112
+00:06:09,734 --> 00:06:13,096
+If the new version isn't worse, the game is fair,
+
+113
+00:06:13,096 --> 00:06:16,664
+or against you. And nobody gets rich in a fair game.
+
+114
+00:06:16,664 --> 00:06:20,575
+The chance to ever reach 20 dollars is at most one in 20.
+
+115
+00:06:20,575 --> 00:06:24,142
+Ever. No matter how long you play, or when you stop.
+
+116
+00:06:24,142 --> 00:06:25,926
+It's a theorem, from 1939.
+
+117
+00:06:26,306 --> 00:06:30,422
+So if you do get to 20 dollars, something is wrong with the new version.
+
+118
+00:06:30,422 --> 00:06:33,623
+Block it. And you may check after every single question.
+
+119
+00:06:34,004 --> 00:06:36,747
+How large should the stake be? We don't know,
+
+120
+00:06:36,747 --> 00:06:39,125
+so we split the dollar into five parts,
+
+121
+00:06:39,125 --> 00:06:41,503
+with five stakes, from 5 to 70 percent.
+
+122
+00:06:41,503 --> 00:06:44,185
+The right ones grow, and the wrong ones die.
+
+123
+00:06:44,185 --> 00:06:46,014
+The average keeps the promise.
+
+124
+00:06:47,400 --> 00:06:52,233
+Which one is better? We let both fight for the same 3,000 bad releases.
+
+125
+00:06:52,233 --> 00:06:56,113
+The shuffle test blocked half of them after three passes.
+
+126
+00:06:56,113 --> 00:07:00,470
+That's 600 answers. The betting test needed about 500 questions,
+
+127
+00:07:00,470 --> 00:07:02,717
+and two answers each. A thousand.
+
+128
+00:07:03,097 --> 00:07:05,227
+So the shuffle test is faster here.
+
+129
+00:07:05,227 --> 00:07:08,391
+Why? Because it goes through all questions in order.
+
+130
+00:07:08,391 --> 00:07:12,467
+Betting draws them at random, and most draws hit a steady question,
+
+131
+00:07:12,467 --> 00:07:13,806
+where nothing happens.
+
+132
+00:07:14,186 --> 00:07:18,479
+But betting has its own place. When the questions come from real users,
+
+133
+00:07:18,479 --> 00:07:21,442
+and never repeat. Then there are no fixed passes.
+
+134
+00:07:21,442 --> 00:07:23,317
+And you can stop at any moment.
+
+135
+00:07:23,697 --> 00:07:25,983
+That's a pattern I'd like you to keep.
+
+136
+00:07:25,983 --> 00:07:30,014
+Don't ask which test is better. Ask what's fixed in your situation.
+
+137
+00:07:30,014 --> 00:07:32,060
+Repeatable questions, or a stream.
+
+138
+00:07:33,466 --> 00:07:36,462
+Check yourself. Old: 5 of 5. New: 4 of 5.
+
+139
+00:07:36,462 --> 00:07:39,311
+One question. Is the new version worse?
+
+140
+00:07:43,191 --> 00:07:47,518
+Ten cards, nine of them green. The single red one lands on the left,
+
+141
+00:07:47,518 --> 00:07:50,381
+or on the right. So the chance is 50 percent.
+
+142
+00:07:50,761 --> 00:07:52,595
+Pure luck explains that easily.
+
+143
+00:07:52,976 --> 00:07:57,446
+But the same loss on five different questions would be one half to the
+
+144
+00:07:57,446 --> 00:08:00,384
+power of five. 3 percent. Small losses add up,
+
+145
+00:08:00,384 --> 00:08:02,938
+if they all point in the same direction.
+
+146
+00:08:04,333 --> 00:08:07,914
+Remember. Shuffle the labels. Count how often luck does as much.
+
+147
+00:08:07,914 --> 00:08:10,712
+And decide before you look, how often you'll look.
+
+148
+00:08:11,092 --> 00:08:14,960
+Every test in these projects asks a model thousands of times.
+
+149
+00:08:14,960 --> 00:08:18,003
+Next, the part of the code that does the asking.
+

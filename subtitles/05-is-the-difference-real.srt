@@ -1,0 +1,436 @@
+1
+00:00:00,600 --> 00:00:04,039
+You change something, and the score goes from 21 to 30.
+
+2
+00:00:04,039 --> 00:00:06,040
+Is it better, or were you lucky?
+
+3
+00:00:06,420 --> 00:00:09,025
+Most teams just guess. After this lesson,
+
+4
+00:00:09,025 --> 00:00:12,329
+you can compute it. No statistics background needed.
+
+5
+00:00:12,709 --> 00:00:15,610
+We'll use our own results, and one of our own mistakes.
+
+6
+00:00:17,000 --> 00:00:21,279
+Imagine a bot that's right exactly 25 percent of the time.
+
+7
+00:00:21,279 --> 00:00:25,190
+You ask it 291 questions, the size of our first test.
+
+8
+00:00:25,190 --> 00:00:26,813
+What score do you see?
+
+9
+00:00:27,193 --> 00:00:31,859
+Not 25. Each test is like flipping 291 unfair coins.
+
+10
+00:00:31,859 --> 00:00:35,090
+Here are 300 tests of that same bot.
+
+11
+00:00:35,090 --> 00:00:38,500
+The scores spread from about 18 to 33.
+
+12
+00:00:38,880 --> 00:00:41,874
+The width has a formula. Standard error.
+
+13
+00:00:41,874 --> 00:00:44,718
+Take p times one minus p, divide by n,
+
+14
+00:00:44,718 --> 00:00:47,413
+and take the root. Here, 2.5 points.
+
+15
+00:00:47,793 --> 00:00:51,630
+About 95 percent of tests land within two standard errors.
+
+16
+00:00:51,630 --> 00:00:55,930
+So plus or minus five points. One more lesson hides in that root.
+
+17
+00:00:55,930 --> 00:00:59,569
+To halve the wobble, you need four times the questions.
+
+18
+00:01:00,966 --> 00:01:04,148
+Now compare two versions. The first trick is free,
+
+19
+00:01:04,148 --> 00:01:08,604
+and it's the most valuable one. Give both versions the same questions.
+
+20
+00:01:08,984 --> 00:01:11,297
+Then look at each question. Both right,
+
+21
+00:01:11,297 --> 00:01:14,500
+or both wrong, tells you nothing about the difference.
+
+22
+00:01:14,500 --> 00:01:16,813
+Only the questions that changed matter.
+
+23
+00:01:17,193 --> 00:01:22,980
+This is our real table, for the popular splitter against our chunker with
+
+24
+00:01:22,980 --> 00:01:27,023
+the unit on every row. 78 questions both got right.
+
+25
+00:01:27,023 --> 00:01:31,145
+361 both got wrong. Our version won 96, and lost 44.
+
+26
+00:01:31,525 --> 00:01:34,880
+So the difference is 96 minus 44, over 579.
+
+27
+00:01:34,880 --> 00:01:40,187
+Nine points. Pairing removes the noise from hard and easy questions,
+
+28
+00:01:40,187 --> 00:01:43,386
+because both versions face the same ones.
+
+29
+00:01:44,800 --> 00:01:48,032
+How sure are we about plus nine? I like the bootstrap,
+
+30
+00:01:48,032 --> 00:01:50,965
+because it needs almost no math. It's simulation.
+
+31
+00:01:51,345 --> 00:01:55,077
+We can't run the test on new questions a thousand times.
+
+32
+00:01:55,077 --> 00:01:58,010
+So pretend. Draw questions from our own set,
+
+33
+00:01:58,010 --> 00:02:01,809
+at random, with repeats, until we have as many as before.
+
+34
+00:02:01,809 --> 00:02:04,742
+Compute the difference. Do that 4,000 times.
+
+35
+00:02:05,122 --> 00:02:08,600
+Here are those 4,000 differences. This is real data.
+
+36
+00:02:08,980 --> 00:02:14,496
+Cut off the lowest 2.5 percent, and the highest 2.5 percent.
+
+37
+00:02:14,496 --> 00:02:18,081
+What's left is the 95 percent interval.
+
+38
+00:02:18,081 --> 00:02:20,564
+From plus 4.6 to plus 13.5.
+
+39
+00:02:20,944 --> 00:02:25,180
+Zero is far outside. So a gain of zero doesn't fit our data.
+
+40
+00:02:25,180 --> 00:02:28,639
+But be honest about the rest. It may be 5 points,
+
+41
+00:02:28,639 --> 00:02:29,840
+and it may be 13.
+
+42
+00:02:31,233 --> 00:02:35,992
+There's a trap in that resampling. Our questions come from 49 companies.
+
+43
+00:02:35,992 --> 00:02:38,371
+Questions from one report are alike.
+
+44
+00:02:38,371 --> 00:02:40,685
+If the parser fails on one company,
+
+45
+00:02:40,685 --> 00:02:42,668
+it fails on all its questions.
+
+46
+00:02:43,048 --> 00:02:47,309
+So twelve questions from one report aren't twelve independent facts.
+
+47
+00:02:47,309 --> 00:02:49,878
+The rule is, draw whole groups, not rows.
+
+48
+00:02:49,878 --> 00:02:52,072
+This is called a cluster bootstrap.
+
+49
+00:02:52,452 --> 00:02:56,215
+Here it widens the interval from 7.6 points to 8.9.
+
+50
+00:02:56,215 --> 00:03:00,273
+In other data it can double it. Ask yourself each time,
+
+51
+00:03:00,273 --> 00:03:03,003
+what is the thing I would draw again?
+
+52
+00:03:03,003 --> 00:03:04,996
+A report, a user, a job ad.
+
+53
+00:03:05,376 --> 00:03:08,097
+The code is short. Add up each group once.
+
+54
+00:03:08,097 --> 00:03:10,560
+Then draw groups, and divide the sums.
+
+55
+00:03:10,560 --> 00:03:13,930
+The seed is fixed, so anyone gets the same interval.
+
+56
+00:03:15,333 --> 00:03:20,666
+The second tool is a test, and it uses just those two numbers, 96 and 44.
+
+57
+00:03:21,046 --> 00:03:23,913
+Suppose the two versions were equally good.
+
+58
+00:03:23,913 --> 00:03:26,713
+Then each changed question is a coin flip.
+
+59
+00:03:26,713 --> 00:03:29,046
+Half should go each way. 70 and 70.
+
+60
+00:03:29,426 --> 00:03:33,300
+How often would 140 fair coins land 96 to 44,
+
+61
+00:03:33,300 --> 00:03:37,604
+or further apart? About once in 76 thousand tries.
+
+62
+00:03:37,604 --> 00:03:39,240
+That's the p-value.
+
+63
+00:03:39,620 --> 00:03:43,151
+This is the sign test, also known as McNemar's test.
+
+64
+00:03:43,151 --> 00:03:47,769
+It's exact, it's one line of code, and it fits any yes or no metric.
+
+65
+00:03:48,149 --> 00:03:50,169
+Let's be exact about what it means.
+
+66
+00:03:50,169 --> 00:03:52,938
+The p-value is how surprising the data would be,
+
+67
+00:03:52,938 --> 00:03:57,093
+if there were no difference. It's not the probability that you're wrong.
+
+68
+00:03:57,093 --> 00:03:59,690
+And a tiny p-value doesn't mean a big effect.
+
+69
+00:04:01,100 --> 00:04:06,320
+Now a mistake, and it's ours. We looked at the errors on the first 291
+
+70
+00:04:06,320 --> 00:04:10,123
+questions, and saw that the model ignored the unit.
+
+71
+00:04:10,123 --> 00:04:12,882
+So we invented the unit on every row.
+
+72
+00:04:12,882 --> 00:04:16,163
+Then we tested it on the same 291 questions.
+
+73
+00:04:16,163 --> 00:04:18,102
+Plus 11 points. Wonderful.
+
+74
+00:04:18,482 --> 00:04:21,560
+But we had designed the fix with those answers in view.
+
+75
+00:04:21,560 --> 00:04:24,861
+That's like writing the exam after seeing the answer sheet.
+
+76
+00:04:25,241 --> 00:04:30,443
+So we drew 288 fresh questions, and wrote down the one comparison we cared
+
+77
+00:04:30,443 --> 00:04:33,466
+about, before running it. The gain was 6.9.
+
+78
+00:04:33,466 --> 00:04:35,716
+Still real, but a third smaller.
+
+79
+00:04:36,096 --> 00:04:40,629
+This happens almost every time you choose the best of many ideas on one
+
+80
+00:04:40,629 --> 00:04:44,461
+test set. Part of the win is luck. Keep one set locked away,
+
+81
+00:04:44,461 --> 00:04:45,546
+and open it once.
+
+82
+00:04:46,933 --> 00:04:49,952
+Last, planning. How many questions do you need?
+
+83
+00:04:49,952 --> 00:04:52,971
+Here's a rule of thumb for two separate groups,
+
+84
+00:04:52,971 --> 00:04:56,569
+at 80 percent power. Sixteen, times p times one minus p,
+
+85
+00:04:56,569 --> 00:04:58,368
+over the difference squared.
+
+86
+00:04:58,748 --> 00:05:01,681
+To see a change from 75 to 72 percent,
+
+87
+00:05:01,681 --> 00:05:04,382
+that's 3,300 questions per version.
+
+88
+00:05:04,382 --> 00:05:08,860
+With a hundred questions, you'd miss it nearly every time.
+
+89
+00:05:09,240 --> 00:05:13,558
+Pairing helps a lot. Asking the same question more than once helps too,
+
+90
+00:05:13,558 --> 00:05:18,242
+if answers vary. That's the trick behind our release gate in lesson thirteen.
+
+91
+00:05:19,633 --> 00:05:22,495
+Check yourself. The new model scores 82,
+
+92
+00:05:22,495 --> 00:05:25,500
+the old one 80, on 100 questions. Ship it?
+
+93
+00:05:29,380 --> 00:05:34,243
+I can't tell from this. A single score on 100 questions wobbles by about 8
+
+94
+00:05:34,243 --> 00:05:35,886
+points in each direction.
+
+95
+00:05:36,266 --> 00:05:41,216
+So I'd ask for the paired table. If the new one won 12 and lost 10, that's noise.
+
+96
+00:05:41,596 --> 00:05:45,358
+Then I'd decide by cost. If it's also cheaper or faster,
+
+97
+00:05:45,358 --> 00:05:49,254
+ship it as no worse. If not, collect more questions first.
+
+98
+00:05:50,666 --> 00:05:53,217
+Check yourself. Your interval includes zero.
+
+99
+00:05:53,217 --> 00:05:55,189
+Does that prove there's no effect?
+
+100
+00:05:59,069 --> 00:06:02,824
+No. It only says that zero is among the values that fit the data.
+
+101
+00:06:03,204 --> 00:06:07,484
+Look at the width. Our end to end gain was 2.9 points,
+
+102
+00:06:07,484 --> 00:06:10,971
+with an interval from minus 1.2 to plus 7.3.
+
+103
+00:06:10,971 --> 00:06:13,508
+That still allows a useful gain.
+
+104
+00:06:13,888 --> 00:06:17,344
+So report it as not shown, and say what would settle it.
+
+105
+00:06:17,344 --> 00:06:19,690
+More questions, or a less noisy setup.
+
+106
+00:06:21,100 --> 00:06:24,698
+Remember four things. Same questions for both versions.
+
+107
+00:06:24,698 --> 00:06:27,053
+Count what changed. Resample groups,
+
+108
+00:06:27,053 --> 00:06:29,932
+not rows. And keep one test set locked away.
+
+109
+00:06:30,312 --> 00:06:32,402
+Foundations done. Now we build.
+

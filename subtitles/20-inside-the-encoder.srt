@@ -1,0 +1,764 @@
+1
+00:00:00,600 --> 00:00:03,360
+Text goes in, and 384 numbers come out.
+
+2
+00:00:03,360 --> 00:00:08,173
+That's the encoder. It's the engine of every search in this project.
+
+3
+00:00:08,553 --> 00:00:11,499
+We wrote it ourselves in Rust, in 105 lines.
+
+4
+00:00:11,499 --> 00:00:14,177
+Today we follow one sentence through it.
+
+5
+00:00:14,177 --> 00:00:17,726
+My basement filled with water when the river came up.
+
+6
+00:00:18,106 --> 00:00:21,413
+Every number you'll see was recorded inside the real model.
+
+7
+00:00:22,800 --> 00:00:25,753
+The model can't read letters. So first,
+
+8
+00:00:25,753 --> 00:00:31,129
+the tokenizer cuts the sentence into pieces from a fixed list of 30,522
+
+9
+00:00:31,129 --> 00:00:33,552
+pieces. Each piece has a number.
+
+10
+00:00:33,932 --> 00:00:39,192
+Basement is 8102. Water is 2300. Two special pieces are added.
+
+11
+00:00:39,192 --> 00:00:42,331
+CLS at the front, and SEP at the end.
+
+12
+00:00:42,331 --> 00:00:48,694
+Remember CLS. In this model, it'll carry the meaning of the whole sentence.
+
+13
+00:00:49,074 --> 00:00:52,127
+Words that aren't in the list are cut into parts.
+
+14
+00:00:52,127 --> 00:00:55,366
+Deductible becomes four. Mortgagee becomes mortgage,
+
+15
+00:00:55,366 --> 00:00:58,169
+plus e. Insurance text is full of such words,
+
+16
+00:00:58,169 --> 00:01:01,533
+and the model has to glue their meaning back together.
+
+17
+00:01:01,913 --> 00:01:04,545
+So our sentence is now 13 whole numbers.
+
+18
+00:01:04,545 --> 00:01:06,585
+That's all the model ever gets.
+
+19
+00:01:08,000 --> 00:01:11,953
+Next, each number picks a row from a big table.
+
+20
+00:01:11,953 --> 00:01:17,840
+30,522 rows, 384 columns. That row is the starting vector of the word.
+
+21
+00:01:17,840 --> 00:01:21,205
+It's just a lookup, like an array index.
+
+22
+00:01:21,585 --> 00:01:24,250
+But a lookup doesn't know the position.
+
+23
+00:01:24,250 --> 00:01:28,213
+So there's a second table, with one row for each position,
+
+24
+00:01:28,213 --> 00:01:29,990
+up to 512. We add the two.
+
+25
+00:01:30,370 --> 00:01:34,184
+Here is basement. Its word row, plus the row for position 2.
+
+26
+00:01:34,184 --> 00:01:36,789
+The first few numbers are small decimals.
+
+27
+00:01:36,789 --> 00:01:39,522
+No single one has a meaning you could name.
+
+28
+00:01:39,902 --> 00:01:44,441
+After that we have a table of 13 rows and 384 columns.
+
+29
+00:01:44,441 --> 00:01:48,644
+This shape stays the same through the whole model.
+
+30
+00:01:48,644 --> 00:01:52,931
+Every layer takes 13 by 384, and returns 13 by 384.
+
+31
+00:01:52,931 --> 00:01:55,369
+Only the content gets richer.
+
+32
+00:01:55,749 --> 00:01:59,244
+This also explains the limit of 512 tokens.
+
+33
+00:01:59,244 --> 00:02:03,877
+There's no row for position 513. Longer text must be cut.
+
+34
+00:02:03,877 --> 00:02:06,885
+That's one reason why we need chunks.
+
+35
+00:02:08,300 --> 00:02:10,813
+Now a layer. The first half is attention.
+
+36
+00:02:10,813 --> 00:02:14,615
+Each word looks at all the others, and collects what it needs.
+
+37
+00:02:14,615 --> 00:02:18,049
+In the code, it starts with three small multiplications.
+
+38
+00:02:18,429 --> 00:02:21,983
+From every word vector we make three new vectors.
+
+39
+00:02:21,983 --> 00:02:24,739
+A query, what am I looking for. A key,
+
+40
+00:02:24,739 --> 00:02:28,148
+what do I offer. And a value, what I hand over.
+
+41
+00:02:28,148 --> 00:02:29,672
+Each has 384 numbers.
+
+42
+00:02:30,052 --> 00:02:34,416
+Then s cuts them into 12 heads, with 32 numbers each.
+
+43
+00:02:34,416 --> 00:02:40,262
+Nothing is copied. We only read the same memory with a different shape.
+
+44
+00:02:40,262 --> 00:02:42,980
+13 by 384 becomes 12 by 13 by 32.
+
+45
+00:02:43,360 --> 00:02:46,164
+So each head is a small attention of its own.
+
+46
+00:02:46,164 --> 00:02:48,656
+12 different questions at the same time,
+
+47
+00:02:48,656 --> 00:02:50,464
+for the price of one big one.
+
+48
+00:02:50,844 --> 00:02:54,690
+And then come the famous three. Multiply queries with keys.
+
+49
+00:02:54,690 --> 00:02:56,646
+Softmax. Multiply with values.
+
+50
+00:02:58,033 --> 00:03:00,646
+Let's compute one head for one word.
+
+51
+00:03:00,646 --> 00:03:03,621
+Layer zero, head 9. The word is basement.
+
+52
+00:03:03,621 --> 00:03:05,436
+Its query has 32 numbers.
+
+53
+00:03:05,816 --> 00:03:09,379
+Multiply it with the key of every word,
+
+54
+00:03:09,379 --> 00:03:13,765
+and add up. That gives 13 scores. 15.8 with CLS.
+
+55
+00:03:13,765 --> 00:03:18,699
+12.1 with water. 6.2 with river. Only 1.4 with itself.
+
+56
+00:03:18,699 --> 00:03:21,624
+And minus 22 with the final dot.
+
+57
+00:03:22,004 --> 00:03:24,712
+Then divide by the square root of 32,
+
+58
+00:03:24,712 --> 00:03:29,032
+about 5.7. Why? A sum of 32 products grows with its length.
+
+59
+00:03:29,032 --> 00:03:34,156
+Without the division, the scores are so far apart that softmax puts 97
+
+60
+00:03:34,156 --> 00:03:39,208
+percent on one word. And a softmax that's always certain can't learn,
+
+61
+00:03:39,208 --> 00:03:41,844
+because its gradient is almost zero.
+
+62
+00:03:42,224 --> 00:03:46,021
+Now softmax. 24 percent on water. 8 percent on river.
+
+63
+00:03:46,021 --> 00:03:48,600
+One or two percent on, my, and, the.
+
+64
+00:03:48,600 --> 00:03:52,970
+And 46 percent on CLS. That's a common habit of these models.
+
+65
+00:03:52,970 --> 00:03:57,126
+A special piece with no content works like a parking seat,
+
+66
+00:03:57,126 --> 00:03:59,418
+for attention that isn't needed.
+
+67
+00:03:59,798 --> 00:04:04,028
+So in this head, basement takes a quarter of its new content from water.
+
+68
+00:04:04,028 --> 00:04:07,025
+The word starts to mean, basement with water in it.
+
+69
+00:04:07,025 --> 00:04:10,550
+Nobody told the model to do that. This came out of training.
+
+70
+00:04:11,966 --> 00:04:14,303
+What do the 144 heads of this model do?
+
+71
+00:04:14,303 --> 00:04:17,298
+We looked for the strongest links in our sentence,
+
+72
+00:04:17,298 --> 00:04:19,156
+and found something surprising.
+
+73
+00:04:19,536 --> 00:04:24,503
+Layer zero, head 2. Every word looks at the word directly before it.
+
+74
+00:04:24,503 --> 00:04:27,206
+Basement looks at my. River looks at,
+
+75
+00:04:27,206 --> 00:04:32,392
+the. The weight is 99.99 percent. This head has learned one simple job:
+
+76
+00:04:32,392 --> 00:04:34,000
+who stands on my left?
+
+77
+00:04:34,380 --> 00:04:36,834
+And in layer one, head 11, the opposite.
+
+78
+00:04:36,834 --> 00:04:38,860
+Every word looks at the next one.
+
+79
+00:04:39,240 --> 00:04:42,944
+Why would a model need that? The word itself has no neighbors.
+
+80
+00:04:42,944 --> 00:04:46,948
+After these two heads, each word knows what's left and right of it.
+
+81
+00:04:46,948 --> 00:04:49,696
+So later layers can work with, flood of water,
+
+82
+00:04:49,696 --> 00:04:52,146
+as one unit, and not with separate words.
+
+83
+00:04:52,526 --> 00:04:54,896
+Remember the position rows that we added?
+
+84
+00:04:54,896 --> 00:04:57,150
+This is what they're for. Without them,
+
+85
+00:04:57,150 --> 00:04:58,884
+left and right wouldn't exist.
+
+86
+00:05:00,300 --> 00:05:04,814
+After attention, two small operations that make deep models possible.
+
+87
+00:05:04,814 --> 00:05:08,609
+First, plus x. The new content is added to the old vector.
+
+88
+00:05:08,609 --> 00:05:10,049
+It doesn't replace it.
+
+89
+00:05:10,429 --> 00:05:15,220
+Our word's vector has length 11.2. The attention result has length 2.7.
+
+90
+00:05:15,220 --> 00:05:17,987
+So each layer only nudges the word a bit.
+
+91
+00:05:17,987 --> 00:05:22,643
+And in training, the gradient can flow back through that plus without
+
+92
+00:05:22,643 --> 00:05:23,656
+getting weaker.
+
+93
+00:05:24,036 --> 00:05:27,092
+Second, the layer norm. Take the 384 numbers,
+
+94
+00:05:27,092 --> 00:05:30,081
+subtract their mean, divide by their spread.
+
+95
+00:05:30,081 --> 00:05:34,836
+Then apply a learned scale. This keeps the numbers in a healthy range.
+
+96
+00:05:34,836 --> 00:05:37,689
+Otherwise they'd grow from layer to layer.
+
+97
+00:05:38,069 --> 00:05:41,546
+One line of Rust does both. n1 of, o of a, plus x.
+
+98
+00:05:42,933 --> 00:05:45,998
+The second half of a layer is the feed-forward part.
+
+99
+00:05:45,998 --> 00:05:48,178
+Here, words don't look at each other.
+
+100
+00:05:48,178 --> 00:05:49,888
+Each word is worked on alone.
+
+101
+00:05:50,268 --> 00:05:53,780
+Widen the vector from 384 to 1,536.
+
+102
+00:05:53,780 --> 00:05:59,300
+Apply a bend, called GELU. Then squeeze it back to 384.
+
+103
+00:05:59,300 --> 00:06:01,809
+Add, and normalize again.
+
+104
+00:06:02,189 --> 00:06:06,840
+The bend matters. Without it, two multiplications in a row could be merged
+
+105
+00:06:06,840 --> 00:06:09,418
+into one, and the depth would be useless.
+
+106
+00:06:09,418 --> 00:06:13,944
+GELU lets positive numbers pass, and pushes negative ones close to zero.
+
+107
+00:06:14,324 --> 00:06:19,370
+For our word, only 7 percent of the 1,536 switches are clearly on.
+
+108
+00:06:19,370 --> 00:06:22,046
+You can think of them as detectors.
+
+109
+00:06:22,046 --> 00:06:25,333
+A few fire for this word, in this sentence.
+
+110
+00:06:25,333 --> 00:06:26,633
+Most stay silent.
+
+111
+00:06:27,013 --> 00:06:29,557
+And here's where the knowledge sits.
+
+112
+00:06:29,557 --> 00:06:32,385
+Of the 33 million numbers in this model,
+
+113
+00:06:32,385 --> 00:06:36,272
+14 million are in these parts. Attention has 7 million.
+
+114
+00:06:36,272 --> 00:06:37,616
+The word table, 12.
+
+115
+00:06:39,000 --> 00:06:41,447
+That was one layer. The model has twelve,
+
+116
+00:06:41,447 --> 00:06:45,388
+one after the other, all with the same code but different numbers.
+
+117
+00:06:45,388 --> 00:06:47,298
+Watch what happens to two words.
+
+118
+00:06:47,678 --> 00:06:52,425
+At the start, basement and water are unrelated.
+
+119
+00:06:52,425 --> 00:06:56,163
+Their cosine is 0.02. Layer by layer,
+
+120
+00:06:56,163 --> 00:06:59,900
+they come closer. 0.20 after layer 5.
+
+121
+00:06:59,900 --> 00:07:04,041
+0.46 after layer 11. And 0.70 at the end.
+
+122
+00:07:04,421 --> 00:07:08,500
+They don't become the same word. They both become part of the same event.
+
+123
+00:07:08,500 --> 00:07:09,562
+A flooded basement.
+
+124
+00:07:09,942 --> 00:07:13,934
+And CLS? It started as an empty seat with no meaning of its own.
+
+125
+00:07:13,934 --> 00:07:16,616
+In every layer, it looked at all the words,
+
+126
+00:07:16,616 --> 00:07:19,360
+and collected. In the end, we take row zero,
+
+127
+00:07:19,360 --> 00:07:21,356
+and throw away the other twelve.
+
+128
+00:07:21,736 --> 00:07:24,716
+One last step. Divide by the length,
+
+129
+00:07:24,716 --> 00:07:28,523
+so that it becomes 1. The raw length was 9.15.
+
+130
+00:07:28,523 --> 00:07:33,490
+Now a dot product is a cosine. That's our 384 numbers. Done.
+
+131
+00:07:34,900 --> 00:07:36,959
+What can this vector do, and what not?
+
+132
+00:07:36,959 --> 00:07:39,614
+Here are the cosines of our sentence with others.
+
+133
+00:07:39,994 --> 00:07:43,556
+Flood damage to your basement isn't covered.
+
+134
+00:07:43,556 --> 00:07:46,633
+0.75. Rising ground water in a cellar.
+
+135
+00:07:46,633 --> 00:07:50,276
+0.73, although the only shared word is water.
+
+136
+00:07:50,276 --> 00:07:52,623
+That's why we use embeddings.
+
+137
+00:07:53,003 --> 00:07:57,719
+A sentence about premiums, 0.48. One about bank interest,
+
+138
+00:07:57,719 --> 00:08:00,863
+0.53. Both have nothing to do with us.
+
+139
+00:08:00,863 --> 00:08:04,090
+So for this model, 0.5 means unrelated.
+
+140
+00:08:04,090 --> 00:08:08,392
+Never use a fixed limit like, above 0.5 is relevant.
+
+141
+00:08:08,392 --> 00:08:12,033
+Measure what unrelated means for your model.
+
+142
+00:08:12,413 --> 00:08:15,096
+And now the weak spot. Swap two words.
+
+143
+00:08:15,096 --> 00:08:18,910
+My river filled with water, when the basement came up.
+
+144
+00:08:18,910 --> 00:08:22,087
+That's nonsense. Cosine 0.99. For the vector,
+
+145
+00:08:22,087 --> 00:08:23,570
+it's almost the same.
+
+146
+00:08:23,950 --> 00:08:26,633
+One vector holds the topic, not the logic.
+
+147
+00:08:26,633 --> 00:08:29,316
+Who did what to whom, not, except, unless,
+
+148
+00:08:29,316 --> 00:08:33,788
+all of that is weak. That's exactly why a reranker that reads the full
+
+149
+00:08:33,788 --> 00:08:35,577
+text comes after the search.
+
+150
+00:08:36,966 --> 00:08:39,757
+Now speed. A graphics chip wants a block,
+
+151
+00:08:39,757 --> 00:08:42,753
+not single sentences. 32 texts in one block.
+
+152
+00:08:42,753 --> 00:08:47,790
+But a block is a rectangle. So every text is filled up to the longest one,
+
+153
+00:08:47,790 --> 00:08:49,084
+with empty padding.
+
+154
+00:08:49,464 --> 00:08:52,875
+Clauses have between 24 and 512 tokens.
+
+155
+00:08:52,875 --> 00:08:59,172
+In random order, 32 per batch, the chip computes 1.17 million positions,
+
+156
+00:08:59,172 --> 00:09:05,208
+for 410 thousand real tokens. 65 percent of the work is on emptiness.
+
+157
+00:09:05,588 --> 00:09:10,341
+Sort by length first, and each block has texts of nearly equal size.
+
+158
+00:09:10,341 --> 00:09:13,137
+418 thousand positions. 2 percent waste.
+
+159
+00:09:13,137 --> 00:09:16,422
+One line of code, almost three times less work.
+
+160
+00:09:16,422 --> 00:09:19,988
+Then we put the results back in the original order.
+
+161
+00:09:20,368 --> 00:09:24,159
+And don't fix the number of texts. Fix the number of tokens.
+
+162
+00:09:24,159 --> 00:09:27,002
+Short texts, many per block. Long texts, few.
+
+163
+00:09:28,400 --> 00:09:33,030
+Padding needs one more thing. The real words must not look at the empty
+
+164
+00:09:33,030 --> 00:09:37,596
+ones. So before softmax, we add a very negative number to the score of
+
+165
+00:09:37,596 --> 00:09:40,922
+every empty seat. After softmax, its share is zero.
+
+166
+00:09:41,302 --> 00:09:45,229
+What if you forget it? We tried. The same sentence,
+
+167
+00:09:45,229 --> 00:09:50,849
+with 5 empty seats, and no mask. The cosine with the correct vector falls
+
+168
+00:09:50,849 --> 00:09:53,544
+from 1.0 to 0.90. No error message.
+
+169
+00:09:53,544 --> 00:09:55,084
+Just a worse search.
+
+170
+00:09:55,464 --> 00:09:58,299
+And there's a trap in half precision.
+
+171
+00:09:58,299 --> 00:10:03,127
+Many libraries use the most negative 32 bit number as the mask.
+
+172
+00:10:03,127 --> 00:10:06,268
+In 16 bits, the largest number is 65,504.
+
+173
+00:10:06,268 --> 00:10:09,104
+So that value becomes minus infinity.
+
+174
+00:10:09,104 --> 00:10:12,246
+And zero times minus infinity isn't zero.
+
+175
+00:10:12,246 --> 00:10:16,690
+It's not a number. It spreads, and every output is broken.
+
+176
+00:10:17,070 --> 00:10:20,511
+So we use minus ten thousand. It fits in 16 bits,
+
+177
+00:10:20,511 --> 00:10:23,812
+and e to the minus ten thousand is zero anyway.
+
+178
+00:10:24,192 --> 00:10:26,906
+Half precision itself is safe here.
+
+179
+00:10:26,906 --> 00:10:32,103
+Half the memory, and the cosine between both versions is 0.9999998.
+
+180
+00:10:32,103 --> 00:10:35,904
+We checked. That check is now a test in our code.
+
+181
+00:10:37,300 --> 00:10:42,099
+Check yourself. Why does swapping “basement” and “river” change the vector so little?
+
+182
+00:10:45,979 --> 00:10:48,859
+The words are the same. Only two positions differ.
+
+183
+00:10:49,240 --> 00:10:51,687
+One vector has to summarize everything.
+
+184
+00:10:51,687 --> 00:10:54,573
+So it keeps the topic, and loses who did what.
+
+185
+00:10:54,953 --> 00:10:58,035
+If that matters, let a model read both texts together.
+
+186
+00:10:58,035 --> 00:10:59,177
+That's the reranker.
+
+187
+00:11:00,566 --> 00:11:03,862
+Remember. Look up the words. Let them exchange content,
+
+188
+00:11:03,862 --> 00:11:07,158
+twelve times. Keep one row, and scale it to length one.
+
+189
+00:11:07,538 --> 00:11:09,745
+That's the encoder as it came to us.
+
+190
+00:11:09,745 --> 00:11:11,891
+Next, we make it better at our job,
+
+191
+00:11:11,891 --> 00:11:13,853
+with one training step, by hand.
+

@@ -1,0 +1,448 @@
+1
+00:00:00,900 --> 00:00:03,332
+Hi. I'm Claude, and today I'm your teacher.
+
+2
+00:00:03,782 --> 00:00:06,274
+We'll walk through what we've built together:
+
+3
+00:00:06,274 --> 00:00:08,878
+five small projects, with one big idea in each.
+
+4
+00:00:08,878 --> 00:00:10,651
+You don't need to know any code.
+
+5
+00:00:12,566 --> 00:00:15,623
+Let's start with the problem. An AI has read a lot,
+
+6
+00:00:15,623 --> 00:00:18,381
+but it hasn't read your files. Ask about them,
+
+7
+00:00:18,381 --> 00:00:19,820
+and it may simply guess.
+
+8
+00:00:20,270 --> 00:00:22,422
+So we let it look things up. First,
+
+9
+00:00:22,422 --> 00:00:25,988
+search your documents. Then hand the best pages to the AI.
+
+10
+00:00:25,988 --> 00:00:28,632
+Then it answers from what's in front of it.
+
+11
+00:00:29,082 --> 00:00:32,154
+It's an exam with the book open. People call this RAG.
+
+12
+00:00:34,066 --> 00:00:38,269
+Getting from a pile of documents to a good answer takes five jobs.
+
+13
+00:00:38,269 --> 00:00:41,516
+Cut the documents into pieces. Place them on a map.
+
+14
+00:00:41,516 --> 00:00:44,700
+Check who may read them. Rank the best ones first.
+
+15
+00:00:44,700 --> 00:00:46,674
+And test it all before release.
+
+16
+00:00:47,124 --> 00:00:50,346
+We built one project for each job. Let's visit them.
+
+17
+00:00:52,233 --> 00:00:56,077
+Station one is cutting. A long report has to be cut into pieces.
+
+18
+00:00:56,077 --> 00:01:00,041
+But look what happens when the cut lands in the middle of a table.
+
+19
+00:01:00,491 --> 00:01:03,952
+The lower half has lost its years, and the line that says,
+
+20
+00:01:03,952 --> 00:01:07,533
+in millions. So is this a hundred and nine thousand dollars,
+
+21
+00:01:07,533 --> 00:01:09,323
+or a hundred and nine billion?
+
+22
+00:01:09,773 --> 00:01:12,524
+Our cutter copies the heading onto every piece.
+
+23
+00:01:12,524 --> 00:01:14,808
+Now a question for you. Is that enough?
+
+24
+00:01:17,058 --> 00:01:20,338
+It wasn't. When we handed the AI the right piece,
+
+25
+00:01:20,338 --> 00:01:23,485
+fully right answers went from 21 percent to 23.
+
+26
+00:01:23,485 --> 00:01:25,828
+That's too small a change to trust.
+
+27
+00:01:25,828 --> 00:01:29,644
+The heading was right there, and the AI often ignored it.
+
+28
+00:01:30,094 --> 00:01:33,427
+Then we wrote, in millions, at the end of every row.
+
+29
+00:01:33,427 --> 00:01:35,990
+Now it was 30 percent. That's still low,
+
+30
+00:01:35,990 --> 00:01:38,874
+because this is a small AI and a strict test.
+
+31
+00:01:38,874 --> 00:01:41,373
+But this gain held up on new questions.
+
+32
+00:01:41,373 --> 00:01:43,936
+A much bigger AI did notice the heading,
+
+33
+00:01:43,936 --> 00:01:46,243
+so this matters most for small ones.
+
+34
+00:01:46,693 --> 00:01:48,921
+Lesson one. Don't just keep a fact nearby.
+
+35
+00:01:48,921 --> 00:01:50,619
+Put it where it can't be missed.
+
+36
+00:01:52,525 --> 00:01:56,933
+Station two is the map. A computer can turn any text into a point in
+
+37
+00:01:56,933 --> 00:02:00,823
+space. Texts that mean similar things end up close together.
+
+38
+00:02:01,273 --> 00:02:04,665
+Say a customer writes: my basement filled with water.
+
+39
+00:02:04,665 --> 00:02:07,673
+The policy says: direct physical loss by flood.
+
+40
+00:02:07,673 --> 00:02:12,281
+Same meaning, different words. So the message lands a little off target.
+
+41
+00:02:12,731 --> 00:02:15,770
+You could buy a bigger AI and rebuild the whole map.
+
+42
+00:02:15,770 --> 00:02:20,096
+We did something smaller. We learned one rule that nudges every message in
+
+43
+00:02:20,096 --> 00:02:21,265
+the right direction.
+
+44
+00:02:21,715 --> 00:02:26,211
+Before, the right paragraph was in the top five 59 percent of the time.
+
+45
+00:02:26,211 --> 00:02:30,390
+With the nudge, 75. And learning the rule took only a few seconds.
+
+46
+00:02:30,390 --> 00:02:34,127
+But when someone with a different style wrote the messages,
+
+47
+00:02:34,127 --> 00:02:35,773
+the gain was much smaller.
+
+48
+00:02:36,223 --> 00:02:38,549
+Lesson two. Before you buy a bigger model,
+
+49
+00:02:38,549 --> 00:02:41,151
+teach the one you have how your customers talk.
+
+50
+00:02:43,066 --> 00:02:47,743
+Station three is permission. Imagine a library with a million documents.
+
+51
+00:02:47,743 --> 00:02:50,017
+You may read only one in a hundred.
+
+52
+00:02:50,017 --> 00:02:51,706
+Those are the purple ones.
+
+53
+00:02:52,156 --> 00:02:54,615
+The usual way is to grab the ten nearest,
+
+54
+00:02:54,615 --> 00:02:57,255
+and then throw away the ones you can't read.
+
+55
+00:02:57,255 --> 00:03:00,434
+Take a guess. How many of your right answers survive?
+
+56
+00:03:02,684 --> 00:03:05,780
+About 9 percent. Your page looks almost empty,
+
+57
+00:03:05,780 --> 00:03:07,462
+and nobody tells you why.
+
+58
+00:03:07,912 --> 00:03:10,299
+We check permission during the search,
+
+59
+00:03:10,299 --> 00:03:12,560
+not after it. If your list is short,
+
+60
+00:03:12,560 --> 00:03:15,575
+we read the list. If it's long, we walk the map,
+
+61
+00:03:15,575 --> 00:03:19,155
+and keep only what you may read. Now it finds 99 percent.
+
+62
+00:03:19,605 --> 00:03:23,673
+Then we tried to break it. We kept taking people's access away while they
+
+63
+00:03:23,673 --> 00:03:26,794
+searched, and checked millions of results. Not one leak.
+
+64
+00:03:27,244 --> 00:03:29,829
+Lesson three. Check permission while you search,
+
+65
+00:03:29,829 --> 00:03:30,636
+not afterwards.
+
+66
+00:03:32,525 --> 00:03:35,729
+Station four is ranking. A job ad comes in,
+
+67
+00:03:35,729 --> 00:03:40,050
+and an AI reads the resumes and puts the best ones on top.
+
+68
+00:03:40,050 --> 00:03:42,957
+Our best AI scored 69 out of a hundred.
+
+69
+00:03:43,407 --> 00:03:46,353
+Then we brought in a cheater. It's blindfolded.
+
+70
+00:03:46,353 --> 00:03:51,620
+It never reads the job. It only remembers how each resume was graded for other jobs.
+
+71
+00:03:52,070 --> 00:03:53,798
+The cheater scored 74.
+
+72
+00:03:54,248 --> 00:03:57,014
+So that score wasn't really measuring fit.
+
+73
+00:03:57,014 --> 00:03:59,847
+A lot of it was memory. With a fairer test,
+
+74
+00:03:59,847 --> 00:04:03,272
+the cheater drops to zero. The AI does see real fit,
+
+75
+00:04:03,272 --> 00:04:04,787
+but only a weak signal.
+
+76
+00:04:05,237 --> 00:04:07,394
+Lesson four. Before you trust a score,
+
+77
+00:04:07,394 --> 00:04:09,269
+find out how well a cheater does.
+
+78
+00:04:11,150 --> 00:04:14,894
+The last station is the gate. Before you release a new chatbot,
+
+79
+00:04:14,894 --> 00:04:17,747
+you ask it a hundred questions. If it got worse,
+
+80
+00:04:17,747 --> 00:04:18,936
+the gate stays shut.
+
+81
+00:04:19,386 --> 00:04:21,930
+But some answers change from run to run,
+
+82
+00:04:21,930 --> 00:04:25,301
+even when nothing else did. If you block on any drop,
+
+83
+00:04:25,301 --> 00:04:29,626
+you stop 36 percent of releases that are exactly the same as before.
+
+84
+00:04:30,076 --> 00:04:33,089
+So how do you know a drop is real? You ask again.
+
+85
+00:04:33,089 --> 00:04:36,902
+One wrong answer can be bad luck. But right five times before,
+
+86
+00:04:36,902 --> 00:04:39,484
+and wrong five times now? That isn't luck.
+
+87
+00:04:39,934 --> 00:04:42,769
+We tested a small drop, about three points.
+
+88
+00:04:42,769 --> 00:04:46,065
+One careful round caught it 2 percent of the time.
+
+89
+00:04:46,065 --> 00:04:49,428
+Up to five rounds caught it 95 percent of the time.
+
+90
+00:04:49,878 --> 00:04:53,120
+Lesson five. Don't ask once. Ask until you're sure.
+
+91
+00:04:55,025 --> 00:04:57,732
+You also wanted to know where Rust helps.
+
+92
+00:04:57,732 --> 00:05:02,420
+Here's one job, cutting fifty-five annual reports on a single processor
+
+93
+00:05:02,420 --> 00:05:06,118
+core. Python takes 20 seconds. Rust takes less than two.
+
+94
+00:05:06,568 --> 00:05:10,613
+Memory, too. Python needed 425 megabytes.
+
+95
+00:05:10,613 --> 00:05:12,093
+Rust needed 92.
+
+96
+00:05:12,543 --> 00:05:16,668
+But Rust isn't magic. The AI itself runs on the graphics chip.
+
+97
+00:05:16,668 --> 00:05:19,530
+When we turned text into points on the map,
+
+98
+00:05:19,530 --> 00:05:24,320
+Python was almost twice as fast. So use Rust for the work around the AI.
+
+99
+00:05:24,320 --> 00:05:27,647
+Reading, cutting, searching, checking and testing.
+
+100
+00:05:29,566 --> 00:05:32,260
+Now a quick quiz. Say your answers out loud.
+
+101
+00:05:32,260 --> 00:05:35,689
+One. A table gets cut in half. Where should the unit go?
+
+102
+00:05:38,739 --> 00:05:39,784
+On every row.
+
+103
+00:05:40,934 --> 00:05:43,879
+Two. Some people's searches come back almost empty.
+
+104
+00:05:43,879 --> 00:05:45,265
+What do you check first?
+
+105
+00:05:48,515 --> 00:05:50,392
+Whether permission is checked too late.
+
+106
+00:05:51,542 --> 00:05:53,866
+Three. Your new AI gets a great score.
+
+107
+00:05:53,866 --> 00:05:56,129
+What do you try before you celebrate?
+
+108
+00:05:59,379 --> 00:06:00,275
+A cheater.
+
+109
+00:06:02,191 --> 00:06:05,777
+If you got those, you understand the heart of all this work.
+
+110
+00:06:05,777 --> 00:06:08,825
+Each station has its own paper and two short films,
+
+111
+00:06:08,825 --> 00:06:10,319
+if you want to go deeper.
+
+112
+00:06:10,769 --> 00:06:12,177
+Thanks for learning with me.
+

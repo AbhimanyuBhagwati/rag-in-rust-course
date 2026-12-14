@@ -1,0 +1,640 @@
+1
+00:00:00,600 --> 00:00:02,998
+Project four sorts resumes for a job.
+
+2
+00:00:02,998 --> 00:00:05,590
+A language model gives each one a score.
+
+3
+00:00:05,590 --> 00:00:07,924
+But does that score measure the fit,
+
+4
+00:00:07,924 --> 00:00:09,090
+or something else?
+
+5
+00:00:09,470 --> 00:00:12,083
+Today we take the whole experiment apart.
+
+6
+00:00:12,083 --> 00:00:14,696
+One pair, from the raw text to the score.
+
+7
+00:00:14,696 --> 00:00:17,565
+One training pair. One small table of grades,
+
+8
+00:00:17,565 --> 00:00:19,732
+with the mathematics done by hand.
+
+9
+00:00:20,112 --> 00:00:23,326
+It ends with a lookup table that beats the language model,
+
+10
+00:00:23,326 --> 00:00:24,933
+without ever reading the job.
+
+11
+00:00:26,333 --> 00:00:31,970
+The first problem is length. The typical resume in our data has 643 words.
+
+12
+00:00:31,970 --> 00:00:35,093
+The small models read at most 512 tokens.
+
+13
+00:00:35,093 --> 00:00:39,282
+If you just pass the text, the end is silently cut off.
+
+14
+00:00:39,662 --> 00:00:43,340
+So we slide a window over it. 300 words wide.
+
+15
+00:00:43,340 --> 00:00:46,283
+The next one starts 225 words later.
+
+16
+00:00:46,283 --> 00:00:51,350
+They overlap by a quarter, so no sentence is lost on a border.
+
+17
+00:00:51,350 --> 00:00:53,721
+643 words give three windows.
+
+18
+00:00:54,101 --> 00:00:56,491
+Each window is scored against the job.
+
+19
+00:00:56,491 --> 00:00:59,196
+Then we take the best one. Not the average.
+
+20
+00:00:59,196 --> 00:01:01,838
+Why? A resume has parts that don't matter,
+
+21
+00:01:01,838 --> 00:01:05,990
+like hobbies. With the average, they'd pull a good candidate down.
+
+22
+00:01:05,990 --> 00:01:08,821
+The question is, is there any part that fits?
+
+23
+00:01:09,201 --> 00:01:11,857
+The language model gets something else.
+
+24
+00:01:11,857 --> 00:01:16,217
+One text, up to 480 words. 79 percent of the resumes are longer,
+
+25
+00:01:16,217 --> 00:01:19,418
+so it never sees their end. I'll say it openly:
+
+26
+00:01:19,418 --> 00:01:24,732
+that's a weakness of our setup. Every experiment has such a line. Look for it.
+
+27
+00:01:26,133 --> 00:01:28,573
+Now the score of the language model.
+
+28
+00:01:28,573 --> 00:01:31,284
+The prompt ends with, fit, zero to nine.
+
+29
+00:01:31,284 --> 00:01:33,859
+The model answers with a single token.
+
+30
+00:01:33,859 --> 00:01:36,095
+For this real pair, it printed 4.
+
+31
+00:01:36,476 --> 00:01:41,341
+But before printing, it had a probability for every digit.
+
+32
+00:01:41,341 --> 00:01:44,277
+57 percent for 4. 27 percent for 5.
+
+33
+00:01:44,277 --> 00:01:47,633
+6 percent for 6, and 7. 5 percent for 3.
+
+34
+00:01:48,013 --> 00:01:51,263
+So we ask the server for these probabilities.
+
+35
+00:01:51,263 --> 00:01:55,452
+They come as logarithms, so first, e to the power of each.
+
+36
+00:01:55,452 --> 00:01:58,774
+Then multiply each digit with its probability,
+
+37
+00:01:58,774 --> 00:02:00,002
+and add up. 4.52.
+
+38
+00:02:00,382 --> 00:02:02,642
+That's the expected digit. It says,
+
+39
+00:02:02,642 --> 00:02:05,871
+rather a 4, but leaning toward 5. The same answer,
+
+40
+00:02:05,871 --> 00:02:07,614
+with much more information.
+
+41
+00:02:07,994 --> 00:02:13,890
+Is it worth it? For 401 pairs, the printed digits take only 10 different
+
+42
+00:02:13,890 --> 00:02:19,950
+values. And 145 of them are a 2. These 145 resumes can't be sorted at all.
+
+43
+00:02:19,950 --> 00:02:23,718
+The expected digit takes 369 different values.
+
+44
+00:02:23,718 --> 00:02:25,765
+Almost no ties. For free.
+
+45
+00:02:27,166 --> 00:02:29,520
+The second model we train ourselves.
+
+46
+00:02:29,520 --> 00:02:32,660
+It's tiny. Five numbers per pair. Keyword score,
+
+47
+00:02:32,660 --> 00:02:34,948
+meaning score, cross-encoder score,
+
+48
+00:02:34,948 --> 00:02:38,153
+shared words, and the gap in years of experience.
+
+49
+00:02:38,533 --> 00:02:41,803
+But a keyword score of 12 means nothing by itself.
+
+50
+00:02:41,803 --> 00:02:44,812
+A long job text gives high scores to everyone.
+
+51
+00:02:44,812 --> 00:02:48,279
+So for each job, subtract the mean of its candidates,
+
+52
+00:02:48,279 --> 00:02:51,484
+and divide by the spread. Now every feature says,
+
+53
+00:02:51,484 --> 00:02:54,232
+how does this one compare with the others,
+
+54
+00:02:54,232 --> 00:02:55,344
+for the same job?
+
+55
+00:02:55,724 --> 00:03:00,274
+Then we learn from pairs. Take two resumes for the same job.
+
+56
+00:03:00,274 --> 00:03:04,066
+One with the better grade, and one with the worse.
+
+57
+00:03:04,066 --> 00:03:08,086
+Only their difference matters. Say the difference is,
+
+58
+00:03:08,086 --> 00:03:11,574
+plus 0.5, plus 1.2, plus 0.3, minus 0.1, zero.
+
+59
+00:03:11,954 --> 00:03:14,755
+The model has five weights, all zero at first.
+
+60
+00:03:14,755 --> 00:03:17,129
+So the score of the difference is zero.
+
+61
+00:03:17,129 --> 00:03:20,173
+The chance it gives to the better one is one half.
+
+62
+00:03:20,173 --> 00:03:22,670
+It's a coin flip. The gradient then says,
+
+63
+00:03:22,670 --> 00:03:25,287
+add half of this difference to the weights.
+
+64
+00:03:25,668 --> 00:03:28,998
+400 rounds over all pairs. And the result?
+
+65
+00:03:28,998 --> 00:03:31,852
+0.17 for keywords. 0.44 for meaning.
+
+66
+00:03:31,852 --> 00:03:35,420
+0.07 for the cross-encoder. And the last two,
+
+67
+00:03:35,420 --> 00:03:39,860
+almost nothing. So matching words and years didn't help.
+
+68
+00:03:39,860 --> 00:03:44,697
+Five weights you can read. That's the beauty of small models.
+
+69
+00:03:46,100 --> 00:03:49,114
+We test on jobs that the training never saw.
+
+70
+00:03:49,114 --> 00:03:52,265
+71 jobs, completely new. That's the usual way.
+
+71
+00:03:52,265 --> 00:03:53,566
+And it looks clean.
+
+72
+00:03:53,946 --> 00:03:58,019
+But look at the resumes. 477 of them appear in the test.
+
+73
+00:03:58,019 --> 00:04:01,365
+And 476 of those were already in the training,
+
+74
+00:04:01,365 --> 00:04:04,784
+with other jobs. The people are not new at all.
+
+75
+00:04:05,164 --> 00:04:08,202
+So let's build the simplest cheat. A table.
+
+76
+00:04:08,202 --> 00:04:12,017
+For each resume, the average grade it got in training.
+
+77
+00:04:12,017 --> 00:04:15,479
+A person with 2, 2, and 1 has an average of 1.67.
+
+78
+00:04:15,479 --> 00:04:20,213
+But three grades are few. So we add three imaginary average grades.
+
+79
+00:04:20,213 --> 00:04:22,828
+That pulls it toward the middle. 1.2.
+
+80
+00:04:23,207 --> 00:04:26,060
+To rank candidates for a new job, look them up,
+
+81
+00:04:26,060 --> 00:04:28,306
+and sort. The job text is never read.
+
+82
+00:04:28,686 --> 00:04:33,540
+The result. Random order, 0.57. The trained model,
+
+83
+00:04:33,540 --> 00:04:38,685
+0.67. The language model, 0.69. And the lookup table,
+
+84
+00:04:38,685 --> 00:04:44,025
+0.74. It wins. A table that can't know what the job is.
+
+85
+00:04:45,433 --> 00:04:49,390
+How can that be? Some people get good grades for almost every job.
+
+86
+00:04:49,390 --> 00:04:52,029
+Maybe their resume is simply better written.
+
+87
+00:04:52,029 --> 00:04:55,267
+So knowing the person tells you a lot about the grade.
+
+88
+00:04:55,267 --> 00:04:56,526
+Even without the job.
+
+89
+00:04:56,906 --> 00:05:00,931
+And a high score doesn't tell you whether a model read the fit,
+
+90
+00:05:00,931 --> 00:05:03,934
+or just recognized strong resumes. To find out,
+
+91
+00:05:03,934 --> 00:05:07,768
+we must remove both averages. What's normal for this person.
+
+92
+00:05:07,768 --> 00:05:09,749
+And what's normal for this job.
+
+93
+00:05:10,129 --> 00:05:13,342
+Here's a real block from our data. Three jobs,
+
+94
+00:05:13,342 --> 00:05:17,254
+three resumes, nine grades. Job 1 with resume A has a 2.
+
+95
+00:05:17,634 --> 00:05:20,964
+Average of the row, 1. Average of the column,
+
+96
+00:05:20,964 --> 00:05:24,145
+1. Average of everything, 1. So, 2 minus 1,
+
+97
+00:05:24,145 --> 00:05:29,250
+minus 1, plus 1. That's plus 1. This resume fits this job better than
+
+98
+00:05:29,250 --> 00:05:31,544
+you'd expect from both of them.
+
+99
+00:05:31,924 --> 00:05:35,669
+Why plus the total? Because it's contained in both averages.
+
+100
+00:05:35,669 --> 00:05:38,665
+We've subtracted it twice, and add it back once.
+
+101
+00:05:39,045 --> 00:05:42,392
+Do that for all nine. Now every row adds up to zero,
+
+102
+00:05:42,392 --> 00:05:45,482
+and every column too. What remains is only this:
+
+103
+00:05:45,482 --> 00:05:46,448
+who fits where.
+
+104
+00:05:47,833 --> 00:05:51,382
+Now do the same with the scores of the language model.
+
+105
+00:05:51,382 --> 00:05:54,799
+On the left, its raw scores for the same nine pairs.
+
+106
+00:05:54,799 --> 00:05:59,268
+Job 3 pulls all scores up. Resume A gets low ones almost everywhere.
+
+107
+00:05:59,647 --> 00:06:02,261
+After subtracting, look at the signs.
+
+108
+00:06:02,261 --> 00:06:05,792
+Compare them with the grades. Eight of nine agree,
+
+109
+00:06:05,792 --> 00:06:10,595
+and the ninth is zero. Impressive! But this is only one small block,
+
+110
+00:06:10,595 --> 00:06:14,762
+that I chose for its clear grades. On all 1,759 test pairs,
+
+111
+00:06:14,762 --> 00:06:17,516
+the correlation is 0.24. A real signal,
+
+112
+00:06:17,516 --> 00:06:21,472
+but a weak one. Never judge a model by one nice example.
+
+113
+00:06:21,852 --> 00:06:26,445
+And the lookup table? It gives a resume the same score for every job.
+
+114
+00:06:26,445 --> 00:06:30,639
+So each column is constant. Subtract the average of the column,
+
+115
+00:06:30,639 --> 00:06:34,433
+and only zeros are left. Its correlation is exactly zero.
+
+116
+00:06:34,433 --> 00:06:38,428
+The winner of the first test knows nothing at all about fit.
+
+117
+00:06:38,808 --> 00:06:43,303
+Two tests, two opposite winners. The number that everybody reports,
+
+118
+00:06:43,303 --> 00:06:46,658
+NDCG, can't tell a good reader from a good memory.
+
+119
+00:06:48,066 --> 00:06:52,354
+In our small block, every job was paired with every resume.
+
+120
+00:06:52,354 --> 00:06:54,898
+In reality, most pairs are missing.
+
+121
+00:06:54,898 --> 00:06:58,968
+Each resume was graded for about seven jobs, out of 351.
+
+122
+00:06:59,348 --> 00:07:01,805
+Then subtracting once isn't enough.
+
+123
+00:07:01,805 --> 00:07:06,088
+After you remove the row averages, the columns are off again.
+
+124
+00:07:06,088 --> 00:07:08,897
+So repeat. Rows, columns, rows, columns.
+
+125
+00:07:08,897 --> 00:07:11,776
+Each round changes less. After 80 rounds,
+
+126
+00:07:11,776 --> 00:07:13,321
+nothing moves anymore.
+
+127
+00:07:13,701 --> 00:07:16,069
+This is an old trick from statistics,
+
+128
+00:07:16,069 --> 00:07:18,437
+called a two-way fixed effects model.
+
+129
+00:07:18,437 --> 00:07:23,365
+Economists use it, for example, to separate good workers from good companies.
+
+130
+00:07:23,745 --> 00:07:27,869
+We also ran a control. Give each job the text of a different job.
+
+131
+00:07:27,869 --> 00:07:30,660
+If our method is right, nothing may be left.
+
+132
+00:07:30,660 --> 00:07:33,452
+And nothing was left. Always test your test.
+
+133
+00:07:34,866 --> 00:07:37,280
+One more trap, and it's a subtle one.
+
+134
+00:07:37,280 --> 00:07:40,541
+Sometimes you want to compare scores between jobs.
+
+135
+00:07:40,541 --> 00:07:43,933
+Is this person a better fit for job 1, or for job 2?
+
+136
+00:07:44,313 --> 00:07:48,539
+The raw scores don't allow it. One job text pulls all scores up.
+
+137
+00:07:48,539 --> 00:07:51,444
+So we need a common scale. The obvious idea:
+
+138
+00:07:51,444 --> 00:07:55,406
+for each job, compare with the other candidates of that job.
+
+139
+00:07:55,786 --> 00:07:57,978
+But stop. Who are those candidates?
+
+140
+00:07:57,978 --> 00:08:01,548
+They were chosen by someone. If job 1 has a strong group,
+
+141
+00:08:01,548 --> 00:08:03,928
+then the same person looks weak there.
+
+142
+00:08:03,928 --> 00:08:07,560
+The scale itself would carry information about the grades.
+
+143
+00:08:07,560 --> 00:08:08,437
+That's a leak.
+
+144
+00:08:08,817 --> 00:08:11,725
+The solution is a fixed jury. 20 resumes,
+
+145
+00:08:11,725 --> 00:08:15,414
+chosen by chance, once. Each job scores the same 20.
+
+146
+00:08:15,414 --> 00:08:19,883
+Then a candidate's score says, how many spreads above the jury.
+
+147
+00:08:19,883 --> 00:08:23,430
+The same jury for every job, so the scale is fair.
+
+148
+00:08:23,810 --> 00:08:27,727
+Remember it as a picture. Don't measure people against the group they
+
+149
+00:08:27,727 --> 00:08:30,680
+happen to stand in. Use the same ruler for everyone.
+
+150
+00:08:32,066 --> 00:08:36,568
+Check yourself. Why does the lookup table get exactly zero after centering?
+
+151
+00:08:40,448 --> 00:08:43,242
+It gives a resume the same score, for every job.
+
+152
+00:08:43,622 --> 00:08:46,010
+So each resume's column is constant.
+
+153
+00:08:46,010 --> 00:08:49,062
+Subtract the average, and only zeros are left.
+
+154
+00:08:49,442 --> 00:08:51,629
+Zero here means, it knows the person,
+
+155
+00:08:51,629 --> 00:08:55,352
+and nothing about the fit. That's exactly what we built it for.
+
+156
+00:08:56,766 --> 00:08:59,598
+Remember. Ask what a model could score well on,
+
+157
+00:08:59,598 --> 00:09:02,551
+without doing the task. Then remove exactly that,
+
+158
+00:09:02,551 --> 00:09:03,636
+and measure again.
+
+159
+00:09:04,016 --> 00:09:08,653
+Next, the last project. A test that decides whether a new version may go
+
+160
+00:09:08,653 --> 00:09:10,650
+live. We'll compute it by hand.
+

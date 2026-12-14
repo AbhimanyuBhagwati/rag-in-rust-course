@@ -1,0 +1,3 @@
+#!/bin/bash
+# Contact sheet of chosen moments: check.sh out.png scene:seconds ...
+D=$(mktemp -d); o=$1; shift; "$(dirname "$0")/blender.sh" stills "$D" "$@" 2>&1 | grep -E "Error|line [0-9]+, in" ; n=$(ls "$D" | wc -l); ffmpeg -y -loglevel error -framerate 1 -i "$D/%03d.png" -vf "scale=800:-1,tile=3x$(((n+2)/3)):padding=6" -frames:v 1 "$o"; echo "$n frames"; rm -r "$D"

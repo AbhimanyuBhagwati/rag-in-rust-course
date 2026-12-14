@@ -1,0 +1,668 @@
+1
+00:00:00,600 --> 00:00:04,585
+A search compares vectors. Thousands of times for one question.
+
+2
+00:00:04,585 --> 00:00:07,874
+So everything depends on how fast one comparison is.
+
+3
+00:00:08,254 --> 00:00:10,479
+Today we go down to the chip. Bits,
+
+4
+00:00:10,479 --> 00:00:14,612
+registers, and memory. And we measure every claim on this laptop.
+
+5
+00:00:14,992 --> 00:00:19,105
+Two of the results surprised me. One of them makes part of our own code
+
+6
+00:00:19,105 --> 00:00:20,090
+look unnecessary.
+
+7
+00:00:21,500 --> 00:00:25,556
+Here are the first eight numbers of a real question vector.
+
+8
+00:00:25,556 --> 00:00:29,063
+Each one is a float. 32 bits. One bit for the sign,
+
+9
+00:00:29,063 --> 00:00:31,676
+8 for the size, and 23 for the digits.
+
+10
+00:00:32,055 --> 00:00:34,441
+That's far more precision than we need.
+
+11
+00:00:34,441 --> 00:00:37,316
+The model's numbers are learned approximations.
+
+12
+00:00:37,316 --> 00:00:38,968
+The seventh digit is noise.
+
+13
+00:00:39,348 --> 00:00:44,377
+To get one byte, we multiply with a fixed scale,
+
+14
+00:00:44,377 --> 00:00:49,302
+and round. Our scale is 363. 0.0289 becomes 10.
+
+15
+00:00:49,302 --> 00:00:53,598
+Minus 0.0338 becomes minus 12. And so on.
+
+16
+00:00:53,978 --> 00:00:57,540
+Where does 363 come from? It's 127,
+
+17
+00:00:57,540 --> 00:01:04,156
+divided by 0.35. One byte can hold numbers from minus 127 to 127.
+
+18
+00:01:04,156 --> 00:01:11,280
+And 0.35 is a bit larger than the largest value we saw in the vectors.
+
+19
+00:01:11,280 --> 00:01:13,520
+So nothing is cut off.
+
+20
+00:01:13,900 --> 00:01:16,671
+With a smaller scale, we'd waste the range,
+
+21
+00:01:16,671 --> 00:01:21,313
+and round more. With a larger one, big values would hit the wall at 127.
+
+22
+00:01:21,313 --> 00:01:25,825
+That's called clipping. We measured the share of clipped values. Zero.
+
+23
+00:01:27,233 --> 00:01:29,998
+Now compare two vectors in their small form.
+
+24
+00:01:29,998 --> 00:01:33,203
+Multiply the bytes in pairs, and add everything up.
+
+25
+00:01:33,203 --> 00:01:36,470
+The question, and the article on the United Kingdom.
+
+26
+00:01:36,850 --> 00:01:40,784
+The sum over all 384 pairs is 108,111.
+
+27
+00:01:40,784 --> 00:01:44,822
+A whole number. No rounding on the way.
+
+28
+00:01:44,822 --> 00:01:49,687
+Divide by the scale, twice, and you get 0.8211.
+
+29
+00:01:49,687 --> 00:01:53,725
+The exact value with floats was 0.8209.
+
+30
+00:01:54,105 --> 00:02:01,170
+But can the sum overflow? The worst case is 384 times 127 times 127.
+
+31
+00:02:01,170 --> 00:02:05,741
+6.2 million. A 16 bit number ends at 32,767.
+
+32
+00:02:05,741 --> 00:02:10,624
+Too small. A 32 bit number ends at 2.1 billion.
+
+33
+00:02:10,624 --> 00:02:14,884
+So we multiply bytes, and add in 32 bits.
+
+34
+00:02:15,264 --> 00:02:17,394
+And one more trick. To sort results,
+
+35
+00:02:17,394 --> 00:02:21,595
+we don't need to divide at all. The scale is the same for every vector,
+
+36
+00:02:21,595 --> 00:02:25,205
+so the order of the whole numbers is the order of the scores.
+
+37
+00:02:26,600 --> 00:02:28,912
+How big is the error? You can measure it.
+
+38
+00:02:28,912 --> 00:02:31,900
+But you can also predict it, with school mathematics.
+
+39
+00:02:31,900 --> 00:02:34,664
+That's the stronger proof that you understand it.
+
+40
+00:02:35,043 --> 00:02:39,113
+Rounding moves a number by at most half a step.
+
+41
+00:02:39,113 --> 00:02:45,434
+One step is 1 over 363, so 0.0028. All errors between minus half and plus
+
+42
+00:02:45,434 --> 00:02:51,495
+half are equally likely. The typical size of such an error is the step
+
+43
+00:02:51,495 --> 00:02:55,652
+divided by the square root of 12. That's 0.0008.
+
+44
+00:02:56,031 --> 00:02:59,595
+In the dot product, 384 of these errors are added.
+
+45
+00:02:59,595 --> 00:03:03,229
+Each is multiplied by a number of the other vector.
+
+46
+00:03:03,229 --> 00:03:07,790
+But those vectors have length one. So the squares add up to one,
+
+47
+00:03:07,790 --> 00:03:12,636
+and the total error stays as small as a single one! Both vectors are
+
+48
+00:03:12,636 --> 00:03:16,128
+rounded, so times the square root of two. 0.0011.
+
+49
+00:03:16,507 --> 00:03:23,036
+For a bell curve, the average distance is 0.8 times that.
+
+50
+00:03:23,036 --> 00:03:27,960
+So we predict 0.00090. We measured 0.00090.
+
+51
+00:03:27,960 --> 00:03:31,969
+And for the worst one in a hundred,
+
+52
+00:03:31,969 --> 00:03:36,091
+we predict 0.0029. Measured, 0.0029.
+
+53
+00:03:36,471 --> 00:03:40,437
+So the theory holds. And it tells us something useful.
+
+54
+00:03:40,437 --> 00:03:45,504
+Two documents whose scores differ by less than 0.003 may swap places.
+
+55
+00:03:45,504 --> 00:03:47,266
+Everything else is safe.
+
+56
+00:03:48,666 --> 00:03:52,368
+Now speed. Here's the simplest dot product in Rust.
+
+57
+00:03:52,368 --> 00:03:54,618
+One line. Pairs, multiply, sum.
+
+58
+00:03:54,998 --> 00:03:58,799
+With floats, one comparison takes 168 nanoseconds.
+
+59
+00:03:58,799 --> 00:04:02,828
+With our hand-written version, 18. Nine times faster.
+
+60
+00:04:03,208 --> 00:04:06,977
+With bytes, the same simple line takes 5.1 nanoseconds.
+
+61
+00:04:06,977 --> 00:04:09,375
+And our hand-written assembly, 4.8.
+
+62
+00:04:09,375 --> 00:04:14,447
+Almost no difference! The compiler had already turned the simple loop into
+
+63
+00:04:14,447 --> 00:04:16,434
+fast parallel code by itself.
+
+64
+00:04:16,814 --> 00:04:20,943
+That was my surprise. The assembly that looks so impressive is nearly
+
+65
+00:04:20,943 --> 00:04:24,174
+useless here. Always measure the boring version first.
+
+66
+00:04:24,554 --> 00:04:26,751
+But why does the compiler help with bytes,
+
+67
+00:04:26,751 --> 00:04:27,797
+and not with floats?
+
+68
+00:04:29,200 --> 00:04:33,132
+Because with floats, the order of adding changes the result.
+
+69
+00:04:33,132 --> 00:04:35,754
+Here's the proof. 100 million, plus one,
+
+70
+00:04:35,754 --> 00:04:38,245
+minus 100 million. That should be one.
+
+71
+00:04:38,625 --> 00:04:43,473
+In 32 bit floats, it's zero. A float has room for about 7 digits.
+
+72
+00:04:43,473 --> 00:04:48,993
+100 million and one needs nine. So the one is lost before the subtraction.
+
+73
+00:04:49,373 --> 00:04:52,858
+To run in parallel, you have to add in a different order.
+
+74
+00:04:52,858 --> 00:04:55,731
+Four running sums, and combine them at the end.
+
+75
+00:04:55,731 --> 00:04:58,788
+For whole numbers, the result is exactly the same.
+
+76
+00:04:58,788 --> 00:05:01,111
+So the compiler may do it. For floats,
+
+77
+00:05:01,111 --> 00:05:03,679
+the result could differ in the last digit.
+
+78
+00:05:03,679 --> 00:05:06,674
+So the compiler isn't allowed to, and stays slow.
+
+79
+00:05:07,054 --> 00:05:09,910
+When we write it by hand, we make that decision.
+
+80
+00:05:09,910 --> 00:05:12,647
+We accept a tiny difference. For a similarity,
+
+81
+00:05:12,647 --> 00:05:15,502
+that's fine. For a bank's books, it wouldn't be.
+
+82
+00:05:16,900 --> 00:05:20,980
+Here's the hand-written version. A register holds 4 floats.
+
+83
+00:05:20,980 --> 00:05:24,783
+One instruction, called F M L A, multiplies four pairs,
+
+84
+00:05:24,783 --> 00:05:27,203
+and adds them to four running sums.
+
+85
+00:05:27,584 --> 00:05:32,246
+You'd expect four times faster. But we use four such registers,
+
+86
+00:05:32,246 --> 00:05:34,837
+side by side. 16 running sums. Why?
+
+87
+00:05:35,217 --> 00:05:39,329
+Because of waiting. The multiply-add needs a few clock ticks until its
+
+88
+00:05:39,329 --> 00:05:42,149
+result is ready. The next one needs that result,
+
+89
+00:05:42,149 --> 00:05:44,616
+as its starting sum. So with one register,
+
+90
+00:05:44,616 --> 00:05:48,670
+the chip mostly waits. But it can start several of them in each tick,
+
+91
+00:05:48,670 --> 00:05:50,726
+if they don't depend on each other.
+
+92
+00:05:51,106 --> 00:05:54,750
+We measured it. One register, 53 nanoseconds.
+
+93
+00:05:54,750 --> 00:05:57,826
+Two, 24. Four, 18. Eight, 18. Sixteen,
+
+94
+00:05:57,826 --> 00:06:00,741
+18. From four on, nothing is gained.
+
+95
+00:06:00,741 --> 00:06:04,952
+Now loading the data is the limit, and not the sums.
+
+96
+00:06:05,332 --> 00:06:07,570
+So four isn't a magic number from a book.
+
+97
+00:06:07,570 --> 00:06:09,809
+It's where our own measurement goes flat.
+
+98
+00:06:09,809 --> 00:06:11,774
+That's how you choose such a number.
+
+99
+00:06:13,166 --> 00:06:17,016
+Now a single bit per number. Positive is one,
+
+100
+00:06:17,016 --> 00:06:21,465
+negative is zero. 384 bits. That's six 64 bit words.
+
+101
+00:06:21,845 --> 00:06:26,040
+Compare with X O R, which marks the bits that differ,
+
+102
+00:06:26,040 --> 00:06:30,472
+and then count them. Here, 63 of 384 bits are different.
+
+103
+00:06:30,472 --> 00:06:32,768
+And it takes 2.7 nanoseconds.
+
+104
+00:06:33,147 --> 00:06:36,016
+There's a beautiful piece of geometry in it.
+
+105
+00:06:36,016 --> 00:06:38,558
+Two vectors with an angle between them.
+
+106
+00:06:38,558 --> 00:06:41,035
+Draw a random line through the center.
+
+107
+00:06:41,035 --> 00:06:44,490
+How likely is it that they end up on different sides?
+
+108
+00:06:44,490 --> 00:06:47,227
+Exactly the angle, divided by 180 degrees.
+
+109
+00:06:47,607 --> 00:06:54,037
+Each bit is like one such line. Our two vectors have a cosine of 0.82.
+
+110
+00:06:54,037 --> 00:06:57,987
+That's an angle of 35 degrees. 35 over 180,
+
+111
+00:06:57,987 --> 00:07:01,661
+times 384, gives 74 bits. We counted 63.
+
+112
+00:07:01,661 --> 00:07:07,448
+Not exact, because the 384 axes aren't random lines. But close.
+
+113
+00:07:07,828 --> 00:07:11,783
+So the number of different bits is a rough measure of the angle.
+
+114
+00:07:11,783 --> 00:07:15,614
+Rough, but at 2.7 nanoseconds, good enough to pick candidates.
+
+115
+00:07:16,999 --> 00:07:19,977
+So far, the data was already in the cache,
+
+116
+00:07:19,977 --> 00:07:24,870
+right next to the processor. But a million vectors are 384 megabytes.
+
+117
+00:07:24,870 --> 00:07:26,642
+They live in main memory.
+
+118
+00:07:27,022 --> 00:07:29,500
+We read one million vectors in order.
+
+119
+00:07:29,500 --> 00:07:33,450
+5.8 nanoseconds for each. Nearly as fast as from the cache.
+
+120
+00:07:33,450 --> 00:07:35,928
+Because the chip notices the pattern,
+
+121
+00:07:35,928 --> 00:07:38,606
+and fetches the next ones before we ask.
+
+122
+00:07:38,986 --> 00:07:42,179
+Then we read the same vectors in random order.
+
+123
+00:07:42,179 --> 00:07:45,442
+68 nanoseconds. Twelve times slower! Same work,
+
+124
+00:07:45,442 --> 00:07:48,080
+same data. Only the order has changed.
+
+125
+00:07:48,080 --> 00:07:52,106
+Now the chip can't guess, and waits for memory every time.
+
+126
+00:07:52,486 --> 00:07:56,439
+Remember this number. A graph search jumps around in memory.
+
+127
+00:07:56,439 --> 00:08:00,787
+In our recordings, a short walk paid about 20 nanoseconds for each
+
+128
+00:08:00,787 --> 00:08:04,542
+comparison, because many vectors were still in the cache.
+
+129
+00:08:04,542 --> 00:08:09,286
+A long walk paid 57. At worst, the graph must look at twelve times fewer
+
+130
+00:08:09,286 --> 00:08:11,921
+vectors than a scan, only to break even.
+
+131
+00:08:12,301 --> 00:08:16,015
+That single fact explains the whole planner in project three.
+
+132
+00:08:16,015 --> 00:08:18,511
+When a user may see only a few documents,
+
+133
+00:08:18,511 --> 00:08:20,215
+scanning them in order wins.
+
+134
+00:08:21,599 --> 00:08:26,329
+The last piece. How do the vectors get from the disk into memory?
+
+135
+00:08:26,329 --> 00:08:29,821
+The obvious way: open the file, and read it all.
+
+136
+00:08:29,821 --> 00:08:32,586
+31 milliseconds for our 384 megabytes.
+
+137
+00:08:32,966 --> 00:08:36,814
+We map it instead. That tells the operating system,
+
+138
+00:08:36,814 --> 00:08:39,757
+pretend this file is already in memory.
+
+139
+00:08:39,757 --> 00:08:44,209
+It returns in 0.07 milliseconds. Nothing has been read yet.
+
+140
+00:08:44,589 --> 00:08:47,100
+When we touch a row for the first time,
+
+141
+00:08:47,100 --> 00:08:50,127
+the processor notices that the page is missing.
+
+142
+00:08:50,127 --> 00:08:53,154
+The system loads just that page, and continues.
+
+143
+00:08:53,154 --> 00:08:54,957
+One row took 9 microseconds.
+
+144
+00:08:55,337 --> 00:08:58,924
+So the first full scan is slow. 24 milliseconds.
+
+145
+00:08:58,924 --> 00:09:02,287
+The second one, 5.7. Now everything is there.
+
+146
+00:09:02,287 --> 00:09:05,202
+And if five programs map the same file,
+
+147
+00:09:05,202 --> 00:09:07,070
+it's in memory only once.
+
+148
+00:09:07,450 --> 00:09:11,054
+Our file format is almost nothing. 16 bytes of header:
+
+149
+00:09:11,054 --> 00:09:13,591
+a magic number, the size of one value,
+
+150
+00:09:13,591 --> 00:09:16,527
+the rows, the columns. Then the raw numbers.
+
+151
+00:09:16,527 --> 00:09:19,197
+The magic number catches the wrong file.
+
+152
+00:09:19,197 --> 00:09:22,334
+The size check catches a file that was cut off.
+
+153
+00:09:22,334 --> 00:09:23,536
+And that's enough.
+
+154
+00:09:24,933 --> 00:09:30,573
+Check yourself. One comparison takes 5.8 ns in order and 68 ns at random.
+
+155
+00:09:30,573 --> 00:09:36,367
+1 million vectors. How many may a graph visit before a full scan is faster?
+
+156
+00:09:40,247 --> 00:09:44,742
+The full scan takes one million times 5.8 nanoseconds.
+
+157
+00:09:44,742 --> 00:09:46,157
+5.8 milliseconds.
+
+158
+00:09:46,537 --> 00:09:50,669
+In that time, the graph can visit 5.8 milliseconds,
+
+159
+00:09:50,669 --> 00:09:54,964
+divided by 68 nanoseconds. About 85 thousand vectors.
+
+160
+00:09:55,343 --> 00:09:57,721
+Real searches visit a few thousand.
+
+161
+00:09:57,721 --> 00:10:02,543
+So the graph wins easily. Until a filter removes most of the documents.
+
+162
+00:10:02,543 --> 00:10:04,921
+Then it has to search much further,
+
+163
+00:10:04,921 --> 00:10:07,162
+and the scan has much less to do.
+
+164
+00:10:08,566 --> 00:10:11,563
+Remember. Round to one byte. Use several sums.
+
+165
+00:10:11,563 --> 00:10:15,862
+Read memory in order. And always measure the simple version first.
+
+166
+00:10:16,242 --> 00:10:18,609
+Now we can compare two vectors very fast.
+
+167
+00:10:18,609 --> 00:10:22,536
+Next, we build the graph, so that we don't have to compare them all.
+

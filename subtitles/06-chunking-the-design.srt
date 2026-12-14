@@ -1,0 +1,580 @@
+1
+00:00:00,600 --> 00:00:03,621
+Project one. Cut financial reports into pieces,
+
+2
+00:00:03,621 --> 00:00:05,421
+without breaking the tables.
+
+3
+00:00:05,801 --> 00:00:07,883
+In this lesson I'll show the design,
+
+4
+00:00:07,883 --> 00:00:10,601
+the code, and what I rejected. In the next one,
+
+5
+00:00:10,601 --> 00:00:12,798
+we prove what works, and what doesn't.
+
+6
+00:00:13,178 --> 00:00:15,276
+If you take one idea from chunking,
+
+7
+00:00:15,276 --> 00:00:18,213
+take this: a piece of text must make sense alone.
+
+8
+00:00:19,600 --> 00:00:22,160
+Why cut documents at all? Three reasons.
+
+9
+00:00:22,540 --> 00:00:27,099
+First, an embedding is one point. Squeeze a 100-page report into one
+
+10
+00:00:27,099 --> 00:00:29,982
+point, and it means everything and nothing.
+
+11
+00:00:29,982 --> 00:00:32,396
+A small piece has one clear meaning.
+
+12
+00:00:32,776 --> 00:00:35,842
+Second, cost. You pay for every token in the prompt,
+
+13
+00:00:35,842 --> 00:00:39,026
+and long prompts are slow. You saw that in lesson two.
+
+14
+00:00:39,406 --> 00:00:44,095
+Third, focus. Models use a short, relevant context better than a long one
+
+15
+00:00:44,095 --> 00:00:45,444
+full of distractions.
+
+16
+00:00:45,824 --> 00:00:49,688
+But smaller isn't always better. Cut too small,
+
+17
+00:00:49,688 --> 00:00:52,565
+and a piece loses what explains it.
+
+18
+00:00:52,565 --> 00:00:58,074
+At 256 tokens, fixed cuts kept only 27 percent of our table numbers
+
+19
+00:00:58,074 --> 00:01:00,458
+readable. At 512, 50 percent.
+
+20
+00:01:01,866 --> 00:01:04,710
+Let's look at how the popular splitters work.
+
+21
+00:01:04,710 --> 00:01:09,072
+Fixed size is a sliding window. Count words until the budget is full,
+
+22
+00:01:09,072 --> 00:01:12,042
+cut, and step back a little, so pieces overlap.
+
+23
+00:01:12,422 --> 00:01:17,128
+The recursive splitter is smarter. It's the default in popular libraries.
+
+24
+00:01:17,128 --> 00:01:20,674
+Try to cut at blank lines. If a piece is still too big,
+
+25
+00:01:20,674 --> 00:01:23,317
+cut it at line breaks. Then at sentences.
+
+26
+00:01:23,317 --> 00:01:24,220
+Then at words.
+
+27
+00:01:24,600 --> 00:01:28,141
+Then glue small pieces back together until the budget is full.
+
+28
+00:01:28,521 --> 00:01:31,579
+It never asks, is this a table? For this function,
+
+29
+00:01:31,579 --> 00:01:33,904
+a row of numbers is just another line.
+
+30
+00:01:33,904 --> 00:01:35,433
+That's the whole problem.
+
+31
+00:01:36,833 --> 00:01:41,254
+Here's a small table, based on Apple's annual report.
+
+32
+00:01:41,254 --> 00:01:44,842
+Services sold 109,158. To read that number,
+
+33
+00:01:44,842 --> 00:01:47,094
+you need four other things.
+
+34
+00:01:47,474 --> 00:01:50,150
+The row name: services. The column:
+
+35
+00:01:50,150 --> 00:01:52,902
+2025. The unit: dollars in millions.
+
+36
+00:01:52,902 --> 00:01:54,813
+And sometimes a footnote.
+
+37
+00:01:55,193 --> 00:01:57,966
+Now the splitter runs out of budget here, and cuts.
+
+38
+00:01:58,346 --> 00:02:03,171
+The second piece holds the number. It lost the year and the unit.
+
+39
+00:02:03,171 --> 00:02:06,363
+A model can't know if this is 109 thousand,
+
+40
+00:02:06,363 --> 00:02:07,477
+or 109 billion.
+
+41
+00:02:07,857 --> 00:02:14,944
+Over 135,821 real table numbers, the recursive splitter kept all four for
+
+42
+00:02:14,944 --> 00:02:16,497
+only 61 percent.
+
+43
+00:02:17,900 --> 00:02:20,781
+To fix it, we must know what a header is,
+
+44
+00:02:20,781 --> 00:02:23,873
+and what a unit is. Surely the HTML says so?
+
+45
+00:02:24,253 --> 00:02:26,953
+It doesn't. This is how these filings look.
+
+46
+00:02:26,953 --> 00:02:30,971
+There's no tag for a table header, and none for a footnote mark.
+
+47
+00:02:30,971 --> 00:02:35,053
+Just cells with styling. A dollar sign even sits in its own cell,
+
+48
+00:02:35,053 --> 00:02:36,434
+apart from its number.
+
+49
+00:02:36,814 --> 00:02:39,007
+So our parser rebuilds the structure,
+
+50
+00:02:39,007 --> 00:02:40,548
+in one pass over the file.
+
+51
+00:02:40,928 --> 00:02:43,676
+It writes all the text into one long string.
+
+52
+00:02:43,676 --> 00:02:46,300
+And everything else, rows, cells, headers,
+
+53
+00:02:46,300 --> 00:02:49,424
+notes, is just a pair of positions in that string.
+
+54
+00:02:49,424 --> 00:02:50,549
+We call it a span.
+
+55
+00:02:50,929 --> 00:02:53,735
+That's a big design choice. Nothing is copied.
+
+56
+00:02:53,735 --> 00:02:56,480
+When a header must be repeated in ten pieces,
+
+57
+00:02:56,480 --> 00:02:58,310
+we store ten pairs of numbers.
+
+58
+00:02:59,700 --> 00:03:02,198
+How do you find a header without a header tag?
+
+59
+00:03:02,198 --> 00:03:04,372
+With simple rules, checked against data.
+
+60
+00:03:04,751 --> 00:03:07,802
+The first row with a real number starts the data.
+
+61
+00:03:07,802 --> 00:03:12,285
+Years don't count as numbers here, or every header would look like data.
+
+62
+00:03:12,285 --> 00:03:13,904
+Rows above it are headers.
+
+63
+00:03:14,284 --> 00:03:17,680
+A row with a label and no numbers, below the header,
+
+64
+00:03:17,680 --> 00:03:21,665
+is a section. Net sales, colon. Its rows need that label too.
+
+65
+00:03:22,045 --> 00:03:24,868
+The unit? Look for phrases like, in millions.
+
+66
+00:03:24,868 --> 00:03:29,010
+First in the header rows, then in the short paragraphs just above.
+
+67
+00:03:29,010 --> 00:03:32,461
+If a table directly follows another and has no caption,
+
+68
+00:03:32,461 --> 00:03:33,778
+it inherits the unit.
+
+69
+00:03:34,158 --> 00:03:36,483
+And a footnote mark is small raised text.
+
+70
+00:03:36,483 --> 00:03:38,809
+We match it to the notes below the table.
+
+71
+00:03:39,189 --> 00:03:41,469
+Rules can fail. So we measured them:
+
+72
+00:03:41,469 --> 00:03:46,092
+in the next lesson you'll see that the unit rule finds a unit for only 82
+
+73
+00:03:46,092 --> 00:03:47,296
+percent of numbers.
+
+74
+00:03:48,700 --> 00:03:51,325
+Now the main algorithm. I call it binding.
+
+75
+00:03:51,325 --> 00:03:53,201
+Watch the budget on the right.
+
+76
+00:03:53,581 --> 00:03:56,352
+Start a piece. Before any data, add the title,
+
+77
+00:03:56,352 --> 00:03:59,244
+the unit, and the header rows. They cost tokens,
+
+78
+00:03:59,244 --> 00:04:00,088
+so they count.
+
+79
+00:04:00,468 --> 00:04:03,995
+Then add data rows, one at a time. Before adding a row,
+
+80
+00:04:03,995 --> 00:04:08,742
+look up which footnotes it cites. The row and its notes must fit together.
+
+81
+00:04:08,742 --> 00:04:09,897
+If not, stop here.
+
+82
+00:04:10,277 --> 00:04:14,235
+Add the notes. Close the piece. And the next piece starts again with
+
+83
+00:04:14,235 --> 00:04:15,632
+title, unit, and header.
+
+84
+00:04:16,012 --> 00:04:17,782
+Every piece can now be read alone.
+
+85
+00:04:19,166 --> 00:04:21,968
+Here's that loop in the real code. Take the row.
+
+86
+00:04:21,968 --> 00:04:25,587
+Add it to the list, and collect the notes for the list so far.
+
+87
+00:04:25,967 --> 00:04:28,673
+This line is the heart of it. Tokens so far,
+
+88
+00:04:28,673 --> 00:04:32,362
+plus this row, plus its notes. If it's more than the budget,
+
+89
+00:04:32,362 --> 00:04:34,330
+take the row back out, and stop.
+
+90
+00:04:34,710 --> 00:04:37,405
+One guard matters: i greater than start.
+
+91
+00:04:37,405 --> 00:04:41,043
+At least one row always goes in, even if it's too big.
+
+92
+00:04:41,043 --> 00:04:44,074
+Without it, one giant row would loop forever.
+
+93
+00:04:44,074 --> 00:04:48,790
+Small guards like this one are what makes a parser survive real files.
+
+94
+00:04:50,200 --> 00:04:54,848
+How do we count tokens? The exact way is to run the model's tokenizer.
+
+95
+00:04:54,848 --> 00:04:57,438
+But we count constantly, for every row,
+
+96
+00:04:57,438 --> 00:04:58,434
+and every note.
+
+97
+00:04:58,814 --> 00:05:01,481
+So we estimate. One token per six letters.
+
+98
+00:05:01,481 --> 00:05:05,736
+One per symbol. And one per digit, because our model splits digits,
+
+99
+00:05:05,736 --> 00:05:07,006
+remember lesson one.
+
+100
+00:05:07,386 --> 00:05:09,905
+It isn't exact, and it doesn't have to be.
+
+101
+00:05:09,905 --> 00:05:14,164
+The budget is a target, not a law. If you must never pass a hard limit,
+
+102
+00:05:14,164 --> 00:05:15,664
+count exactly at the end.
+
+103
+00:05:17,066 --> 00:05:21,028
+Then came a surprise. Even with the unit right there in the piece,
+
+104
+00:05:21,028 --> 00:05:24,691
+a small model often ignored it. It read the digits correctly,
+
+105
+00:05:24,691 --> 00:05:26,432
+and reported the wrong scale.
+
+106
+00:05:26,812 --> 00:05:30,972
+So we tried one more thing. Write the unit at the end of every row of money.
+
+107
+00:05:31,352 --> 00:05:34,124
+Not every row is money. Shares, percentages,
+
+108
+00:05:34,124 --> 00:05:39,416
+earnings per share. So a small list of words decides where the unit does not belong.
+
+109
+00:05:39,796 --> 00:05:42,564
+Checked against the companies' own tags,
+
+110
+00:05:42,564 --> 00:05:47,408
+the unit was right for 99.8 percent of the money amounts that got one.
+
+111
+00:05:47,408 --> 00:05:50,522
+But 1,614 other values, such as share counts,
+
+112
+00:05:50,522 --> 00:05:54,674
+got a unit they shouldn't have. A rule like this has a cost,
+
+113
+00:05:54,674 --> 00:05:56,820
+and you should know the number.
+
+114
+00:05:58,233 --> 00:06:01,214
+I had four options. A bigger overlap is easy,
+
+115
+00:06:01,214 --> 00:06:03,865
+but blind. The header can be 40 rows up.
+
+116
+00:06:04,245 --> 00:06:07,113
+Parent document retrieval searches small pieces,
+
+117
+00:06:07,113 --> 00:06:09,982
+and hands over the big one. It's a good pattern,
+
+118
+00:06:09,982 --> 00:06:13,568
+and it can be combined with ours. But it makes long prompts.
+
+119
+00:06:13,948 --> 00:06:17,991
+You can ask a language model to write a short context for each piece.
+
+120
+00:06:17,991 --> 00:06:21,565
+That works on messy formats, but it costs one call per piece,
+
+121
+00:06:21,565 --> 00:06:22,737
+and it can be wrong.
+
+122
+00:06:23,117 --> 00:06:25,635
+Binding by structure is exact and fast,
+
+123
+00:06:25,635 --> 00:06:27,896
+but only for formats you can parse.
+
+124
+00:06:28,276 --> 00:06:31,808
+I chose binding, because in finance the structure is there,
+
+125
+00:06:31,808 --> 00:06:35,401
+and a wrong unit is a wrong answer by a factor of a million.
+
+126
+00:06:36,800 --> 00:06:39,317
+Check yourself. How would you choose a chunk size?
+
+127
+00:06:43,197 --> 00:06:47,293
+I'd start from the questions. What must be in one piece to answer them?
+
+128
+00:06:47,293 --> 00:06:49,832
+A table row with its header? A whole clause?
+
+129
+00:06:50,212 --> 00:06:53,007
+Then I'd test a few sizes on our own questions,
+
+130
+00:06:53,007 --> 00:06:54,137
+and measure recall.
+
+131
+00:06:54,517 --> 00:06:57,273
+And I'd compare at an equal token budget.
+
+132
+00:06:57,273 --> 00:06:59,962
+Six small pieces against three big ones.
+
+133
+00:06:59,962 --> 00:07:03,861
+Otherwise the bigger size wins just by carrying more text.
+
+134
+00:07:05,266 --> 00:07:09,320
+Check yourself. Your documents are PDF files. What changes?
+
+135
+00:07:13,200 --> 00:07:16,746
+A PDF has no structure, only letters at positions.
+
+136
+00:07:16,746 --> 00:07:19,087
+A scan doesn't even have letters.
+
+137
+00:07:19,467 --> 00:07:23,989
+So I'd use a layout parser or a vision model to recover rows and cells.
+
+138
+00:07:23,989 --> 00:07:28,065
+And I'd check it automatically. Do the rows add up to the total?
+
+139
+00:07:28,445 --> 00:07:31,215
+The binding step stays the same. It needs rows,
+
+140
+00:07:31,215 --> 00:07:34,634
+headers, and units, and doesn't care where they came from.
+
+141
+00:07:34,634 --> 00:07:37,640
+That's why I kept the parser and the chunker apart.
+
+142
+00:07:39,033 --> 00:07:42,036
+Remember. A piece of text must make sense alone.
+
+143
+00:07:42,036 --> 00:07:44,226
+So let every piece carry its title,
+
+144
+00:07:44,226 --> 00:07:46,478
+its unit, its header, and its notes.
+
+145
+00:07:46,858 --> 00:07:48,607
+But does it help? Let's prove it.
+

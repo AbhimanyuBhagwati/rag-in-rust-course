@@ -1,0 +1,580 @@
+1
+00:00:00,600 --> 00:00:02,852
+In lesson ten, we searched a graph.
+
+2
+00:00:02,852 --> 00:00:05,427
+Today we build one. We take one article,
+
+3
+00:00:05,427 --> 00:00:10,191
+the one about the Moon, and insert it into a graph of one hundred thousand
+
+4
+00:00:10,191 --> 00:00:11,735
+passages from Wikipedia.
+
+5
+00:00:12,116 --> 00:00:16,258
+Every similarity, every choice, and every rejected neighbor you'll see was
+
+6
+00:00:16,258 --> 00:00:17,769
+recorded while it happened.
+
+7
+00:00:18,149 --> 00:00:21,598
+And at the end, we'll test the one rule that makes it all work,
+
+8
+00:00:21,598 --> 00:00:22,693
+by switching it off.
+
+9
+00:00:24,100 --> 00:00:27,486
+First, the new node gets a level. How high does it reach?
+
+10
+00:00:27,486 --> 00:00:30,457
+The answer is drawn by chance, with this one line.
+
+11
+00:00:30,837 --> 00:00:33,674
+Take a random number between 0 and 1.
+
+12
+00:00:33,674 --> 00:00:37,816
+Take its logarithm, and divide by the logarithm of 16.
+
+13
+00:00:37,816 --> 00:00:42,724
+Round down. That makes level one 16 times rarer than level zero.
+
+14
+00:00:42,724 --> 00:00:46,176
+And level two, 16 times rarer than level one.
+
+15
+00:00:46,556 --> 00:00:55,528
+For 100 thousand nodes, the formula predicts 93,750 on the ground floor
+
+16
+00:00:55,528 --> 00:01:01,973
+only. We got 93,840. One floor up, 5,859 predicted,
+
+17
+00:01:01,973 --> 00:01:06,396
+5,794 counted. Then 337, 28, and 1.
+
+18
+00:01:06,776 --> 00:01:11,294
+So there's no plan behind it. Nobody picks important articles for the top
+
+19
+00:01:11,294 --> 00:01:14,142
+floor. New York City is up there by pure luck.
+
+20
+00:01:14,142 --> 00:01:18,722
+And it doesn't matter. The top floors only need to be thin and spread out.
+
+21
+00:01:19,102 --> 00:01:22,068
+Our Moon draws a zero. Ground floor, like most.
+
+22
+00:01:23,466 --> 00:01:27,276
+Now, where does the Moon belong? We start at the top,
+
+23
+00:01:27,276 --> 00:01:30,439
+at New York City. Their similarity is 2,434.
+
+24
+00:01:30,439 --> 00:01:32,021
+That's almost nothing.
+
+25
+00:01:32,401 --> 00:01:35,918
+On each floor, the rule is greedy. Look at all neighbors.
+
+26
+00:01:35,918 --> 00:01:38,756
+Go to the one that's most similar to the Moon.
+
+27
+00:01:38,756 --> 00:01:42,150
+Repeat, until nobody is better. Then go one floor down.
+
+28
+00:01:42,530 --> 00:01:46,807
+On floor three, we land at Monaco. 15,959.
+
+29
+00:01:46,807 --> 00:01:50,881
+Better, but still strange. On floor two,
+
+30
+00:01:50,881 --> 00:01:55,667
+Earth. 46,000. And another passage about Earth,
+
+31
+00:01:55,667 --> 00:02:01,880
+49,072. On floor one, a first passage about the Moon. 63,321.
+
+32
+00:02:02,260 --> 00:02:05,114
+Four moves, and we're in the right neighborhood.
+
+33
+00:02:05,114 --> 00:02:08,503
+Out of 100 thousand. The upper floors are like a highway.
+
+34
+00:02:08,503 --> 00:02:10,644
+Long jumps first, then shorter ones.
+
+35
+00:02:12,033 --> 00:02:16,204
+Now the ground floor. Here we don't want the single best neighbor.
+
+36
+00:02:16,204 --> 00:02:19,554
+We want 120 good candidates. So we use a beam search,
+
+37
+00:02:19,554 --> 00:02:20,502
+with two heaps.
+
+38
+00:02:20,882 --> 00:02:24,354
+The first heap holds the nodes we still want to visit.
+
+39
+00:02:24,354 --> 00:02:26,734
+The most similar one comes out first.
+
+40
+00:02:26,734 --> 00:02:29,884
+The second holds the best 120 we've found so far.
+
+41
+00:02:29,884 --> 00:02:34,578
+Its worst element is on top, so we can check it and throw it out quickly.
+
+42
+00:02:34,958 --> 00:02:38,975
+One round goes like this. Take the best node from the first heap.
+
+43
+00:02:38,975 --> 00:02:42,559
+Look at its neighbors, up to 32. Skip the ones we've seen.
+
+44
+00:02:42,559 --> 00:02:44,784
+Compute the similarity for the rest.
+
+45
+00:02:44,784 --> 00:02:48,121
+If it's better than our worst, put it into both heaps.
+
+46
+00:02:48,501 --> 00:02:52,273
+And stop, when the best one still waiting is worse than the worst one we
+
+47
+00:02:52,273 --> 00:02:54,474
+keep. Then nothing better can be expected.
+
+48
+00:02:54,854 --> 00:02:58,012
+For the Moon, that took 121 rounds,
+
+49
+00:02:58,012 --> 00:03:02,884
+and 1,162 comparisons. About one percent of all nodes.
+
+50
+00:03:02,884 --> 00:03:06,673
+And we have 119 candidates besides itself.
+
+51
+00:03:08,066 --> 00:03:12,068
+Now the most important decision of the whole algorithm.
+
+52
+00:03:12,068 --> 00:03:16,216
+We have 119 candidates, but only 16 places. Who gets one?
+
+53
+00:03:16,596 --> 00:03:19,028
+The obvious answer is, the 16 nearest.
+
+54
+00:03:19,028 --> 00:03:22,292
+But look at the map. These are the real candidates,
+
+55
+00:03:22,292 --> 00:03:26,067
+drawn as a flat picture. The nearest ones all sit together,
+
+56
+00:03:26,067 --> 00:03:28,372
+in the same corner. With only those,
+
+57
+00:03:28,372 --> 00:03:31,060
+the Moon would know its own small village,
+
+58
+00:03:31,060 --> 00:03:32,084
+and no road out.
+
+59
+00:03:32,464 --> 00:03:35,526
+So the rule is different. Go through the candidates,
+
+60
+00:03:35,526 --> 00:03:39,530
+best first. Accept one only if it's closer to the Moon than to every
+
+61
+00:03:39,530 --> 00:03:41,061
+neighbor already accepted.
+
+62
+00:03:41,441 --> 00:03:45,042
+Watch it. Another Moon passage, 108,867.
+
+63
+00:03:45,042 --> 00:03:51,704
+Accepted. Then Earth, 100,518. But Earth is even closer to that first Moon
+
+64
+00:03:51,704 --> 00:03:54,855
+passage, 102,955. So it's rejected.
+
+65
+00:03:54,855 --> 00:04:00,346
+If you want to go to Earth, you can go through the first one.
+
+66
+00:04:00,346 --> 00:04:03,137
+A direct link would be a waste.
+
+67
+00:04:03,517 --> 00:04:08,230
+And so it goes on. Each accepted neighbor stands for a direction.
+
+68
+00:04:08,230 --> 00:04:13,450
+15 of the 119 pass the test. The 16th place is then filled with the best
+
+69
+00:04:13,450 --> 00:04:14,610
+of the rejected.
+
+70
+00:04:16,000 --> 00:04:18,787
+Look at the list of accepted neighbors.
+
+71
+00:04:18,787 --> 00:04:21,575
+Moon passages. Earth. The solar system.
+
+72
+00:04:21,575 --> 00:04:24,362
+And then, a surprise. J. R. R. Tolkien.
+
+73
+00:04:24,742 --> 00:04:27,589
+What does the author of, The Lord of the Rings,
+
+74
+00:04:27,589 --> 00:04:30,679
+have to do with the Moon? So I opened that passage.
+
+75
+00:04:30,679 --> 00:04:34,374
+It says that many real places are named after his characters.
+
+76
+00:04:34,374 --> 00:04:37,766
+Like the mountains on Titan, the largest moon of Saturn.
+
+77
+00:04:37,766 --> 00:04:40,795
+So there is a connection! He's only in 42nd place,
+
+78
+00:04:40,795 --> 00:04:44,430
+but no accepted neighbor is closer to him than our new node.
+
+79
+00:04:44,430 --> 00:04:45,884
+So he's a new direction.
+
+80
+00:04:46,264 --> 00:04:50,148
+And such links are valuable. They're the long roads of the graph.
+
+81
+00:04:50,148 --> 00:04:54,272
+Someone who starts in literature can get to astronomy over this road,
+
+82
+00:04:54,272 --> 00:04:55,288
+in a single step.
+
+83
+00:04:55,668 --> 00:04:58,892
+A graph with only close links falls apart into villages.
+
+84
+00:04:58,892 --> 00:05:01,022
+These strange links hold it together.
+
+85
+00:05:02,433 --> 00:05:04,935
+The new node now has 16 links going out.
+
+86
+00:05:04,935 --> 00:05:08,500
+But nobody links to it yet. So nobody could ever find it.
+
+87
+00:05:08,500 --> 00:05:11,628
+Every link needs a partner in the other direction.
+
+88
+00:05:12,008 --> 00:05:14,352
+So we visit each of the 16 neighbors,
+
+89
+00:05:14,352 --> 00:05:18,851
+and add the Moon to their list. A list on the ground floor has room for
+
+90
+00:05:18,851 --> 00:05:22,082
+32. Twice as many as the new node chose for itself,
+
+91
+00:05:22,082 --> 00:05:24,744
+because popular nodes get many links back.
+
+92
+00:05:25,124 --> 00:05:28,894
+And if the list is full? Then the same rule runs again,
+
+93
+00:05:28,894 --> 00:05:31,362
+for that neighbor. Its 32 old links,
+
+94
+00:05:31,362 --> 00:05:34,104
+plus the new one, compete for 32 places.
+
+95
+00:05:34,104 --> 00:05:35,406
+Somebody has to go.
+
+96
+00:05:35,786 --> 00:05:40,559
+In the finished graph, 36 percent of all lists are completely full.
+
+97
+00:05:40,559 --> 00:05:43,337
+And most others have between 16 and 31.
+
+98
+00:05:43,337 --> 00:05:46,187
+But 13 nodes have only one or two links.
+
+99
+00:05:46,187 --> 00:05:51,459
+They're almost impossible to find. A graph index never reaches every node.
+
+100
+00:05:51,459 --> 00:05:55,733
+That's one reason why its recall is 97 percent, and not 100.
+
+101
+00:05:57,133 --> 00:05:59,696
+One node after the other would take long.
+
+102
+00:05:59,696 --> 00:06:02,072
+So 14 threads insert at the same time.
+
+103
+00:06:02,072 --> 00:06:04,510
+But they all write into the same graph.
+
+104
+00:06:04,510 --> 00:06:06,135
+How do we keep it healthy?
+
+105
+00:06:06,516 --> 00:06:09,714
+With locks. Before changing a node's list,
+
+106
+00:06:09,714 --> 00:06:15,350
+a thread must hold its lock. One lock for each of a million nodes would be
+
+107
+00:06:15,350 --> 00:06:19,996
+a lot. So we have 4,096 locks, and node i uses lock number i,
+
+108
+00:06:19,996 --> 00:06:23,881
+modulo 4,096. Two threads rarely want the same one.
+
+109
+00:06:24,261 --> 00:06:27,014
+Can two threads wait for each other forever?
+
+110
+00:06:27,014 --> 00:06:30,455
+Only if a thread holds one lock, and asks for a second.
+
+111
+00:06:30,455 --> 00:06:33,146
+Here, each thread holds only one at a time.
+
+112
+00:06:33,146 --> 00:06:36,400
+So a deadlock is impossible. That's the whole proof.
+
+113
+00:06:36,780 --> 00:06:39,987
+And readers take no lock at all on the ground floor.
+
+114
+00:06:39,987 --> 00:06:44,427
+The links are atomic numbers. A reader may see a list in the middle of a
+
+115
+00:06:44,427 --> 00:06:47,387
+change. An old link, or a new one, or one twice.
+
+116
+00:06:47,387 --> 00:06:49,731
+But never half a number. For a search,
+
+117
+00:06:49,731 --> 00:06:53,185
+that's harmless. It only sees a slightly different road.
+
+118
+00:06:53,565 --> 00:06:57,376
+The price is this. Two builds are never exactly the same graph.
+
+119
+00:06:57,376 --> 00:07:00,583
+The quality is, though. So tests should check recall,
+
+120
+00:07:00,583 --> 00:07:01,672
+and not the links.
+
+121
+00:07:03,066 --> 00:07:06,885
+And now the test I promised. We switch off the spread-out rule,
+
+122
+00:07:06,885 --> 00:07:10,704
+and take simply the 16 nearest. Everything else stays the same.
+
+123
+00:07:11,084 --> 00:07:17,238
+With the rule, and a beam of 100, we find 97.2 percent of the true top
+
+124
+00:07:17,238 --> 00:07:21,370
+ten. Without it, 91.4. With a small beam of 20,
+
+125
+00:07:21,370 --> 00:07:24,886
+the gap is even bigger. 84.5 against 72.
+
+126
+00:07:25,266 --> 00:07:31,073
+The rule makes the build slower. 0.82 seconds instead of 0.54,
+
+127
+00:07:31,073 --> 00:07:36,692
+for 100 thousand nodes. And each search compares a bit more,
+
+128
+00:07:36,692 --> 00:07:40,157
+because the links are less redundant.
+
+129
+00:07:40,157 --> 00:07:42,312
+1,701 instead of 1,317.
+
+130
+00:07:42,692 --> 00:07:47,385
+But is that fair? Let's give the simple graph a larger beam,
+
+131
+00:07:47,385 --> 00:07:50,827
+so it may work more. With 2,231 comparisons,
+
+132
+00:07:50,827 --> 00:07:55,598
+it reaches 95.6. The good graph reaches 97.2 with only 1,701.
+
+133
+00:07:55,598 --> 00:08:00,917
+Better, with less work. That's the right way to compare two indexes.
+
+134
+00:08:00,917 --> 00:08:04,516
+Not at the same setting, but at the same cost.
+
+135
+00:08:05,900 --> 00:08:08,143
+Check yourself. Why is Earth rejected,
+
+136
+00:08:08,143 --> 00:08:10,977
+although it's the second most similar candidate?
+
+137
+00:08:14,857 --> 00:08:19,358
+Because an already accepted neighbor is even closer to Earth than our new node is.
+
+138
+00:08:19,738 --> 00:08:22,470
+So there's already a good path. From the new node,
+
+139
+00:08:22,470 --> 00:08:25,967
+to that Moon passage, to Earth. A direct link would add nothing.
+
+140
+00:08:26,347 --> 00:08:28,887
+The place stays free, for another direction.
+
+141
+00:08:28,887 --> 00:08:31,254
+That's how the graph gets its long roads.
+
+142
+00:08:32,666 --> 00:08:35,985
+Remember. Draw a level. Walk down. Collect candidates.
+
+143
+00:08:35,985 --> 00:08:38,874
+And then choose directions, not just neighbors.
+
+144
+00:08:39,254 --> 00:08:41,894
+The graph is ready. Now somebody searches it,
+
+145
+00:08:41,894 --> 00:08:43,713
+who may read only a small part.
+

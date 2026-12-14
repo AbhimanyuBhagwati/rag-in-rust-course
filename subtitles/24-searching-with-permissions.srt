@@ -1,0 +1,636 @@
+1
+00:00:00,600 --> 00:00:03,537
+In a company, not everyone may read everything.
+
+2
+00:00:03,537 --> 00:00:06,662
+So a search has two jobs. Find the best documents.
+
+3
+00:00:06,662 --> 00:00:08,600
+And never show a forbidden one.
+
+4
+00:00:08,980 --> 00:00:11,940
+Today we follow one question through the index.
+
+5
+00:00:11,940 --> 00:00:15,657
+Then we ask it again, as a user who may read less and less.
+
+6
+00:00:16,037 --> 00:00:19,901
+You'll see the same walk grow from a hundred steps to thirty-five
+
+7
+00:00:19,901 --> 00:00:23,646
+thousand. And how 20 lines of code decide when to stop walking,
+
+8
+00:00:23,646 --> 00:00:24,954
+and do something else.
+
+9
+00:00:26,366 --> 00:00:30,157
+How do we store who belongs to which group?
+
+10
+00:00:30,157 --> 00:00:34,829
+There are 1,024 groups. So each user gets 1,024 bits.
+
+11
+00:00:34,829 --> 00:00:38,356
+16 words of 64 bits. 128 bytes in total.
+
+12
+00:00:38,736 --> 00:00:42,005
+Is the user in group 700? Divide by 64.
+
+13
+00:00:42,005 --> 00:00:47,119
+That's word 10. The rest is 60. So look at bit 60 in word 10.
+
+14
+00:00:47,119 --> 00:00:50,640
+A shift, and an and. About one nanosecond.
+
+15
+00:00:51,020 --> 00:00:53,150
+A document is the other way around.
+
+16
+00:00:53,150 --> 00:00:57,167
+It usually has only a few groups. So there we keep a short list of
+
+17
+00:00:57,167 --> 00:00:59,724
+numbers. Who may read it, and who may not.
+
+18
+00:01:00,104 --> 00:01:04,006
+The decision is one function. May any of your groups read this?
+
+19
+00:01:04,006 --> 00:01:07,042
+And is none of your groups on the forbidden list?
+
+20
+00:01:07,042 --> 00:01:09,272
+Both must be true. Deny always wins.
+
+21
+00:01:09,272 --> 00:01:12,804
+And a document without any group can't be read by anyone.
+
+22
+00:01:12,804 --> 00:01:15,096
+If someone forgets to set the rights,
+
+23
+00:01:15,096 --> 00:01:17,512
+the document is hidden, and not public.
+
+24
+00:01:17,512 --> 00:01:18,813
+That's the safe side.
+
+25
+00:01:20,200 --> 00:01:24,010
+Sometimes we want to visit every document that a user can read.
+
+26
+00:01:24,010 --> 00:01:26,974
+For that, each group has a list of its documents.
+
+27
+00:01:26,974 --> 00:01:30,120
+Go through the user's groups, and through each list.
+
+28
+00:01:30,500 --> 00:01:35,076
+But there's a catch. A document can be in several of these lists.
+
+29
+00:01:35,076 --> 00:01:37,962
+This one belongs to groups 3, 17, and 40.
+
+30
+00:01:37,962 --> 00:01:41,623
+Our user is in 17, and in 40. So we'd meet it twice,
+
+31
+00:01:41,623 --> 00:01:44,580
+and it might show up twice in the results.
+
+32
+00:01:44,960 --> 00:01:48,231
+The usual solution is a notebook of everything seen.
+
+33
+00:01:48,231 --> 00:01:51,125
+That costs memory, and time, for every search.
+
+34
+00:01:51,505 --> 00:01:54,523
+Here's a nicer way. When we come from group g,
+
+35
+00:01:54,523 --> 00:01:56,819
+we look at the document's own list.
+
+36
+00:01:56,819 --> 00:02:00,428
+Which of its groups is the first one that the user has?
+
+37
+00:02:00,428 --> 00:02:03,315
+Here, it's 17. So only when we come from 17,
+
+38
+00:02:03,315 --> 00:02:06,268
+we take it. When we come from 40, we skip it.
+
+39
+00:02:06,648 --> 00:02:09,749
+Every document has exactly one such first group.
+
+40
+00:02:09,749 --> 00:02:12,463
+So it's visited exactly once. No notebook,
+
+41
+00:02:12,463 --> 00:02:15,565
+no memory. A property of the data does the work.
+
+42
+00:02:16,966 --> 00:02:19,114
+How many documents can this user read?
+
+43
+00:02:19,114 --> 00:02:22,280
+The planner wants to know that before the search starts.
+
+44
+00:02:22,280 --> 00:02:24,881
+Counting exactly would mean visiting them all.
+
+45
+00:02:25,261 --> 00:02:28,008
+So we only add up the lengths of the lists.
+
+46
+00:02:28,008 --> 00:02:32,160
+One addition per group. Documents in two lists are counted twice.
+
+47
+00:02:32,160 --> 00:02:35,930
+Forbidden ones are counted too. So the sum can be too high.
+
+48
+00:02:35,930 --> 00:02:37,080
+But never too low.
+
+49
+00:02:37,460 --> 00:02:41,112
+And that's the right direction. If the estimate says,
+
+50
+00:02:41,112 --> 00:02:44,902
+at most 900, then it's true that there are at most 900.
+
+51
+00:02:44,902 --> 00:02:46,142
+We can rely on it.
+
+52
+00:02:46,522 --> 00:02:52,769
+How far is it off in practice? For the user with 30 percent access,
+
+53
+00:02:52,769 --> 00:02:56,685
+we estimated 24,371. The truth was 22,581.
+
+54
+00:02:56,685 --> 00:03:00,042
+8 percent too high. For small users,
+
+55
+00:03:00,042 --> 00:03:02,373
+the two are almost equal.
+
+56
+00:03:03,766 --> 00:03:07,350
+Now the walk. The question is about a space telescope.
+
+57
+00:03:07,350 --> 00:03:09,872
+First, a user who may read everything.
+
+58
+00:03:09,872 --> 00:03:12,660
+Each dot is a node that the search opened,
+
+59
+00:03:12,660 --> 00:03:15,116
+on a flat map. Purple means readable.
+
+60
+00:03:15,495 --> 00:03:21,195
+101 steps, and it's done. The best results are the James Webb telescope,
+
+61
+00:03:21,195 --> 00:03:25,074
+the solar system, and the Sun. 0.04 milliseconds.
+
+62
+00:03:25,454 --> 00:03:28,718
+Now the same question, from a user with 10 percent.
+
+63
+00:03:28,718 --> 00:03:31,662
+Watch the first steps. They're the same nodes.
+
+64
+00:03:31,662 --> 00:03:35,950
+But they're gray. Forbidden. The walk uses them as stepping stones,
+
+65
+00:03:35,950 --> 00:03:39,278
+and continues. Only, it can't count them as results.
+
+66
+00:03:39,658 --> 00:03:42,237
+The rule to stop is still the same.
+
+67
+00:03:42,237 --> 00:03:45,184
+Stop when you have 100 readable results,
+
+68
+00:03:45,184 --> 00:03:49,310
+and nothing better is waiting. With one in ten readable,
+
+69
+00:03:49,310 --> 00:03:53,289
+it takes about ten times as many steps to collect 100.
+
+70
+00:03:53,289 --> 00:03:55,573
+Here, 1,187 in the middle case.
+
+71
+00:03:55,953 --> 00:03:58,938
+And with one percent? After 400 steps,
+
+72
+00:03:58,938 --> 00:04:02,001
+this user had only 44 readable results.
+
+73
+00:04:02,001 --> 00:04:07,735
+The walk must go on and on. Into regions that have nothing to do with the
+
+74
+00:04:07,735 --> 00:04:09,542
+question. 10,501 steps.
+
+75
+00:04:10,933 --> 00:04:13,841
+Can we predict how long such a walk will be?
+
+76
+00:04:13,841 --> 00:04:17,741
+Let's think. The search must collect ef readable documents.
+
+77
+00:04:17,741 --> 00:04:20,980
+That's 100. If a share of r out of n is readable,
+
+78
+00:04:20,980 --> 00:04:23,492
+it has to look at n over r times more.
+
+79
+00:04:23,492 --> 00:04:27,722
+Times a constant, for the neighbors that it compares on the way.
+
+80
+00:04:28,102 --> 00:04:30,908
+We measured that constant once. 12.
+
+81
+00:04:30,908 --> 00:04:35,398
+So the formula says, 12 times 100 times n, divided by r.
+
+82
+00:04:35,778 --> 00:04:41,953
+For the 30 percent user, it predicts 5,314 comparisons.
+
+83
+00:04:41,953 --> 00:04:46,444
+Measured, 5,545. For 10 percent, 14,486,
+
+84
+00:04:46,444 --> 00:04:53,293
+against 12,457. Quite good, for a formula with three letters.
+
+85
+00:04:53,673 --> 00:04:56,725
+At the ends, it fails. For the one percent user,
+
+86
+00:04:56,725 --> 00:04:59,077
+it predicts 125 thousand comparisons.
+
+87
+00:04:59,077 --> 00:05:01,748
+But there are only 100 thousand documents.
+
+88
+00:05:01,748 --> 00:05:05,181
+The walk had already seen more than half of the world.
+
+89
+00:05:05,181 --> 00:05:07,534
+So it's a model for the middle range.
+
+90
+00:05:07,534 --> 00:05:09,950
+And that's where the decision is made.
+
+91
+00:05:10,330 --> 00:05:12,775
+Always ask two questions about a formula.
+
+92
+00:05:12,775 --> 00:05:15,280
+Where is it right? And, where do I use it?
+
+93
+00:05:16,666 --> 00:05:19,113
+The alternative is simple. Don't walk.
+
+94
+00:05:19,113 --> 00:05:21,431
+Take the list of readable documents,
+
+95
+00:05:21,431 --> 00:05:24,458
+and compare them all. That costs r comparisons.
+
+96
+00:05:24,458 --> 00:05:27,162
+The fewer you may read, the cheaper it is.
+
+97
+00:05:27,542 --> 00:05:31,452
+So we have two curves. One falls, one rises.
+
+98
+00:05:31,452 --> 00:05:35,628
+They cross where r equals 12 times 100 times n,
+
+99
+00:05:35,628 --> 00:05:40,248
+over r. Solve it. r squared is 12 times 100 times n.
+
+100
+00:05:40,248 --> 00:05:43,713
+r is the square root. 10,954 documents.
+
+101
+00:05:44,093 --> 00:05:49,779
+Now check it against the clock. With 22,581 readable documents,
+
+102
+00:05:49,779 --> 00:05:54,472
+the walk takes 0.17 milliseconds, and the scan 1.03.
+
+103
+00:05:54,472 --> 00:05:57,901
+Walk. With 8,284, the walk takes 0.45,
+
+104
+00:05:57,901 --> 00:06:04,128
+and the scan 0.38. Scan. So the true crossing lies between those two.
+
+105
+00:06:04,128 --> 00:06:08,370
+And our formula says, 10,954. Right in between.
+
+106
+00:06:08,750 --> 00:06:12,165
+At the far end, the choice is dramatic.
+
+107
+00:06:12,165 --> 00:06:16,280
+At 0.3 percent, walking takes 8.8 milliseconds.
+
+108
+00:06:16,280 --> 00:06:19,869
+Scanning, 0.018. That's 490 times faster.
+
+109
+00:06:19,869 --> 00:06:23,897
+And the scan is exact. It can't miss anything.
+
+110
+00:06:24,277 --> 00:06:27,950
+So the users with the least rights get the fastest and the best search.
+
+111
+00:06:27,950 --> 00:06:30,122
+Without the planner, they'd get the worst.
+
+112
+00:06:31,533 --> 00:06:34,077
+Here's the whole planner, in the real code.
+
+113
+00:06:34,077 --> 00:06:37,805
+If the plan is automatic, compare the bound with the crossover.
+
+114
+00:06:37,805 --> 00:06:39,640
+Below it, scan. Above it, walk.
+
+115
+00:06:40,020 --> 00:06:43,608
+The bound is never too low. So what happens if it's too high?
+
+116
+00:06:43,608 --> 00:06:47,021
+Then we might walk, although a scan would be a bit faster.
+
+117
+00:06:47,021 --> 00:06:49,492
+We lose a little time. But never a result.
+
+118
+00:06:49,872 --> 00:06:53,396
+And look at the end of every path. Each one asks can read,
+
+119
+00:06:53,396 --> 00:06:55,827
+before a document gets into the results.
+
+120
+00:06:55,827 --> 00:06:58,926
+The planner can be wrong. The graph can be strange.
+
+121
+00:06:58,926 --> 00:07:03,423
+The answer is still safe. Speed and safety are two separate things in this
+
+122
+00:07:03,423 --> 00:07:05,125
+code, and that's on purpose.
+
+123
+00:07:05,505 --> 00:07:09,608
+One warning from practice. The walk touches forbidden documents.
+
+124
+00:07:09,608 --> 00:07:13,070
+That's fine, as long as they never leave the function.
+
+125
+00:07:13,070 --> 00:07:16,211
+So don't write visited documents into a log file.
+
+126
+00:07:16,211 --> 00:07:17,750
+A log is also a way out.
+
+127
+00:07:19,166 --> 00:07:21,714
+Last question. What if someone loses access,
+
+128
+00:07:21,714 --> 00:07:23,220
+while a search is running?
+
+129
+00:07:23,600 --> 00:07:27,252
+Every search begins by copying the user's 128 bytes.
+
+130
+00:07:27,252 --> 00:07:31,536
+Under a short lock. From then on, it works with its own copy.
+
+131
+00:07:31,536 --> 00:07:34,345
+So one search sees one consistent state.
+
+132
+00:07:34,345 --> 00:07:36,101
+Never half old, half new.
+
+133
+00:07:36,481 --> 00:07:39,841
+So the promise is precise. After a revocation is done,
+
+134
+00:07:39,841 --> 00:07:42,517
+every search that starts later respects it.
+
+135
+00:07:42,517 --> 00:07:46,935
+A search that had already started may still finish with the old rights.
+
+136
+00:07:46,935 --> 00:07:49,176
+A few milliseconds. Say that openly,
+
+137
+00:07:49,176 --> 00:07:51,478
+when you describe a security feature.
+
+138
+00:07:51,858 --> 00:07:55,339
+Then we tried to break it. 13 threads searched,
+
+139
+00:07:55,339 --> 00:07:58,228
+while one more kept taking rights away,
+
+140
+00:07:58,228 --> 00:08:00,968
+and searched right after. One minute.
+
+141
+00:08:00,968 --> 00:08:03,709
+381,124 searches. 29,254 revocations.
+
+142
+00:08:03,709 --> 00:08:07,560
+3.8 million results, and each one was checked again.
+
+143
+00:08:07,560 --> 00:08:12,522
+Zero leaks. Zero stale results. And the check itself is tested too,
+
+144
+00:08:12,522 --> 00:08:16,818
+against a second, very simple version that shares no code.
+
+145
+00:08:17,198 --> 00:08:20,567
+Is that a proof? No. But the rule of three helps.
+
+146
+00:08:20,567 --> 00:08:22,973
+If you see zero errors in n trials,
+
+147
+00:08:22,973 --> 00:08:26,067
+the true rate is, with 95 percent confidence,
+
+148
+00:08:26,067 --> 00:08:30,468
+below 3 over n. Here, that's less than one in a million results.
+
+149
+00:08:31,866 --> 00:08:36,542
+Check yourself. The index grows from 100,000 to 1 million documents.
+
+150
+00:08:36,542 --> 00:08:38,330
+Where is the crossing now?
+
+151
+00:08:42,210 --> 00:08:44,990
+The crossing is the square root of 12,
+
+152
+00:08:44,990 --> 00:08:50,402
+times 100, times n. Ten times more documents gives the square root of ten,
+
+153
+00:08:50,402 --> 00:08:51,938
+about 3.2 times more.
+
+154
+00:08:52,318 --> 00:08:56,030
+So, about 34,600 readable documents.
+
+155
+00:08:56,410 --> 00:08:59,806
+But as a share, it falls from 11 percent to 3.5.
+
+156
+00:08:59,806 --> 00:09:03,344
+The bigger the index, the more often walking wins.
+
+157
+00:09:04,733 --> 00:09:07,084
+Remember. Walk when much is readable.
+
+158
+00:09:07,084 --> 00:09:10,834
+Scan when little is. And let one function guard every exit.
+
+159
+00:09:11,214 --> 00:09:15,630
+That's the search engine. Next, we look at the judge that sorts the results.
+

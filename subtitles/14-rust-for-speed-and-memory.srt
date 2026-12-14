@@ -1,0 +1,652 @@
+1
+00:00:00,600 --> 00:00:04,234
+Everything in this course runs on one laptop.
+
+2
+00:00:04,234 --> 00:00:07,222
+A million documents in 586 megabytes.
+
+3
+00:00:07,222 --> 00:00:11,906
+284 megabytes of reports, parsed in a quarter of a second.
+
+4
+00:00:12,286 --> 00:00:16,560
+The language helps. But most of the speed comes from a few ideas you can
+
+5
+00:00:16,560 --> 00:00:17,748
+use in any language.
+
+6
+00:00:18,128 --> 00:00:21,370
+You know how to code. So this lesson goes fast, and deep.
+
+7
+00:00:22,766 --> 00:00:25,637
+First idea. Your processor is rarely slow.
+
+8
+00:00:25,637 --> 00:00:30,149
+Your memory is. A number in the closest cache arrives in about one
+
+9
+00:00:30,149 --> 00:00:33,293
+nanosecond. From main memory, about a hundred.
+
+10
+00:00:33,293 --> 00:00:35,822
+From a fast disk, a hundred thousand.
+
+11
+00:00:36,202 --> 00:00:39,203
+Imagine one second, instead of one nanosecond.
+
+12
+00:00:39,203 --> 00:00:42,074
+Then main memory is almost two minutes away.
+
+13
+00:00:42,074 --> 00:00:44,032
+And the disk, more than a day.
+
+14
+00:00:44,412 --> 00:00:47,478
+So the question is never just, how many operations?
+
+15
+00:00:47,478 --> 00:00:49,702
+It's, how often do I wait for memory?
+
+16
+00:00:50,082 --> 00:00:54,619
+Reading in order is cheap, because the processor fetches the next bytes
+
+17
+00:00:54,619 --> 00:00:57,431
+before you ask. Jumping around is expensive.
+
+18
+00:00:57,431 --> 00:01:01,009
+That's why a scan handles 13 million vectors per second,
+
+19
+00:01:01,009 --> 00:01:03,757
+and a graph walk pays much more per vector.
+
+20
+00:01:04,137 --> 00:01:06,789
+In lesson eleven, the constant c was 12,
+
+21
+00:01:06,789 --> 00:01:10,302
+and not 1 or 2. A good part of that is this. Jumping.
+
+22
+00:01:11,699 --> 00:01:17,623
+Second idea. Don't waste bytes. A list of 384 numbers in plain Python.
+
+23
+00:01:17,623 --> 00:01:20,754
+Each number is an object of 24 bytes.
+
+24
+00:01:20,754 --> 00:01:24,562
+And the list keeps an 8 byte pointer to each.
+
+25
+00:01:24,562 --> 00:01:26,931
+12,288 bytes for one vector.
+
+26
+00:01:27,311 --> 00:01:32,265
+NumPy, or a Rust slice of floats: 4 bytes each.
+
+27
+00:01:32,265 --> 00:01:37,850
+1,536. With 8-bit numbers, 384. With single bits, 48.
+
+28
+00:01:38,230 --> 00:01:41,591
+That's a factor of 256, from the first to the last.
+
+29
+00:01:41,591 --> 00:01:44,556
+Smaller data isn't just cheaper. It's faster,
+
+30
+00:01:44,556 --> 00:01:47,126
+because more of it fits into the cache.
+
+31
+00:01:47,506 --> 00:01:50,170
+This is why people say Python is slow,
+
+32
+00:01:50,170 --> 00:01:54,376
+and NumPy isn't. NumPy stores numbers the way C and Rust do.
+
+33
+00:01:55,766 --> 00:01:59,648
+Third idea. Keep it flat. A graph suggests a list of lists.
+
+34
+00:01:59,648 --> 00:02:02,608
+Each document with its own list of neighbors.
+
+35
+00:02:02,608 --> 00:02:05,963
+But then every list lives somewhere else in memory.
+
+36
+00:02:05,963 --> 00:02:07,542
+Two jumps for each step.
+
+37
+00:02:07,922 --> 00:02:12,876
+So we use one long array. Every document gets exactly 32 slots.
+
+38
+00:02:12,876 --> 00:02:16,650
+The neighbors of document i start at i times 32.
+
+39
+00:02:16,650 --> 00:02:21,682
+One multiplication, one jump. And all 32 arrive nearly together.
+
+40
+00:02:22,062 --> 00:02:24,861
+Unused slots are filled with a special number,
+
+41
+00:02:24,861 --> 00:02:27,234
+that means empty. We waste a few bytes,
+
+42
+00:02:27,234 --> 00:02:29,060
+and gain speed and simplicity.
+
+43
+00:02:29,440 --> 00:02:34,168
+Same for the vectors. One array. Vector i starts at i times 384.
+
+44
+00:02:34,168 --> 00:02:37,346
+If you remember one thing from this lesson:
+
+45
+00:02:37,346 --> 00:02:40,597
+arrays of numbers, and indices. No pointers.
+
+46
+00:02:42,000 --> 00:02:44,656
+Fourth. Let the file be the data structure.
+
+47
+00:02:44,656 --> 00:02:46,880
+Normally, you open a file, parse it,
+
+48
+00:02:46,880 --> 00:02:49,474
+and build objects. With a million vectors,
+
+49
+00:02:49,474 --> 00:02:52,069
+that takes seconds, and double the memory.
+
+50
+00:02:52,449 --> 00:02:55,673
+With a memory map, you tell the operating system,
+
+51
+00:02:55,673 --> 00:02:59,028
+pretend this file is an array. Nothing is read yet.
+
+52
+00:02:59,028 --> 00:03:01,331
+When you touch a page, it's loaded.
+
+53
+00:03:01,331 --> 00:03:05,740
+Opening takes almost no time. And ten processes can share one copy.
+
+54
+00:03:06,120 --> 00:03:08,870
+Our format is tiny. 16 bytes of header:
+
+55
+00:03:08,870 --> 00:03:11,550
+a magic number, the size of one value,
+
+56
+00:03:11,550 --> 00:03:14,089
+rows, and columns. Then raw numbers.
+
+57
+00:03:14,089 --> 00:03:17,192
+We check all of it before we trust the file.
+
+58
+00:03:17,572 --> 00:03:21,566
+See the word unsafe? We promise the compiler something that it can't
+
+59
+00:03:21,566 --> 00:03:23,798
+check: these bytes really are numbers,
+
+60
+00:03:23,798 --> 00:03:26,031
+and nobody changes the file meanwhile.
+
+61
+00:03:26,031 --> 00:03:29,732
+We make that promise in one place, with checks right beside it.
+
+62
+00:03:31,133 --> 00:03:34,269
+Fifth. Use all the cores. With the rayon library,
+
+63
+00:03:34,269 --> 00:03:36,893
+you change iter, to par iter. That's all.
+
+64
+00:03:36,893 --> 00:03:39,901
+The work is split across the processor's cores,
+
+65
+00:03:39,901 --> 00:03:42,653
+and idle threads steal work from busy ones.
+
+66
+00:03:43,033 --> 00:03:47,186
+Chunking all reports went from 1.6 seconds,
+
+67
+00:03:47,186 --> 00:03:51,823
+to 0.25. That's 6.4 times faster. With 14 cores.
+
+68
+00:03:51,823 --> 00:03:53,465
+Why not 14 times?
+
+69
+00:03:53,845 --> 00:03:56,567
+Ten of these cores are fast, four are slow.
+
+70
+00:03:56,567 --> 00:04:00,619
+The reports differ in size. And all cores share the same memory.
+
+71
+00:04:00,619 --> 00:04:03,594
+Perfect scaling is rare. Say what you measured.
+
+72
+00:04:03,974 --> 00:04:08,579
+And Rust adds something special. If two threads could change the same data
+
+73
+00:04:08,579 --> 00:04:11,566
+without protection, the program doesn't compile.
+
+74
+00:04:11,566 --> 00:04:14,180
+Data races, the worst kind of bug to find,
+
+75
+00:04:14,180 --> 00:04:15,985
+are stopped before you start.
+
+76
+00:04:17,399 --> 00:04:19,677
+Now the hard case. Building the graph,
+
+77
+00:04:19,677 --> 00:04:22,674
+with many threads. Every thread inserts documents,
+
+78
+00:04:22,674 --> 00:04:25,131
+and changes the neighbor lists of others.
+
+79
+00:04:25,131 --> 00:04:26,210
+They will collide.
+
+80
+00:04:26,590 --> 00:04:30,517
+One big lock is safe, but then everybody waits.
+
+81
+00:04:30,517 --> 00:04:34,193
+A lock for each document is a million locks.
+
+82
+00:04:34,193 --> 00:04:39,874
+So, lock striping. 4,096 locks. Document i uses lock number i modulo
+
+83
+00:04:39,874 --> 00:04:43,550
+4,096. Two threads rarely want the same one.
+
+84
+00:04:43,930 --> 00:04:47,538
+Readers take no lock at all. Each slot is an atomic number.
+
+85
+00:04:47,538 --> 00:04:50,107
+You read the old neighbor, or the new one.
+
+86
+00:04:50,107 --> 00:04:51,269
+Never half of each.
+
+87
+00:04:51,649 --> 00:04:54,645
+We use the weakest, and fastest, kind of atomic,
+
+88
+00:04:54,645 --> 00:04:57,642
+called relaxed. It gives no promise about order.
+
+89
+00:04:57,642 --> 00:05:01,637
+Is that OK? A reader may see a list that's a little out of date.
+
+90
+00:05:01,637 --> 00:05:04,072
+Then the walk is slightly less perfect.
+
+91
+00:05:04,072 --> 00:05:07,756
+It's never wrong, because every number is a valid document.
+
+92
+00:05:08,135 --> 00:05:11,170
+The result: one million documents in 13 seconds.
+
+93
+00:05:11,170 --> 00:05:15,090
+And the price: the graph differs slightly from build to build.
+
+94
+00:05:15,090 --> 00:05:16,861
+Know your trade, and say it.
+
+95
+00:05:18,266 --> 00:05:20,453
+There are two kinds of slow. Computing,
+
+96
+00:05:20,453 --> 00:05:22,640
+and waiting. They need different tools.
+
+97
+00:05:23,020 --> 00:05:25,372
+Computing keeps a core busy. Parsing,
+
+98
+00:05:25,372 --> 00:05:27,979
+or dot products. Use one thread per core.
+
+99
+00:05:27,979 --> 00:05:29,505
+More threads don't help.
+
+100
+00:05:29,885 --> 00:05:33,017
+Waiting is different. When we ask the model server,
+
+101
+00:05:33,017 --> 00:05:35,290
+our program does nothing for seconds.
+
+102
+00:05:35,290 --> 00:05:39,527
+With async code, one thread can wait for hundreds of answers at once.
+
+103
+00:05:39,908 --> 00:05:42,957
+But not too many. This line is the important one.
+
+104
+00:05:42,957 --> 00:05:45,633
+At most, sixteen requests at the same time,
+
+105
+00:05:45,633 --> 00:05:48,309
+say. Without a limit, you flood the server.
+
+106
+00:05:48,309 --> 00:05:51,171
+Its memory fills up, and everyone gets slower.
+
+107
+00:05:51,551 --> 00:05:54,134
+We also write every answer to a file.
+
+108
+00:05:54,134 --> 00:05:56,926
+If the program stops after 20,000 calls,
+
+109
+00:05:56,926 --> 00:05:59,787
+it continues where it was. A cheap trick,
+
+110
+00:05:59,787 --> 00:06:02,090
+and a crash costs almost nothing.
+
+111
+00:06:03,500 --> 00:06:07,489
+Now, when is it fast? Never report an average alone.
+
+112
+00:06:07,489 --> 00:06:11,938
+Sort all the response times. The middle one is called p50,
+
+113
+00:06:11,938 --> 00:06:15,084
+the median. The one at 99 percent is p99.
+
+114
+00:06:15,464 --> 00:06:21,778
+In our stress test, the median was 1.8 milliseconds.
+
+115
+00:06:21,778 --> 00:06:24,936
+p99, 7.3. And p99.9, 11.1.
+
+116
+00:06:25,316 --> 00:06:27,840
+Why care about the slowest one percent?
+
+117
+00:06:27,840 --> 00:06:30,495
+Because a page often makes many requests.
+
+118
+00:06:30,495 --> 00:06:34,638
+If it needs ten answers, and each is slow one time in a hundred,
+
+119
+00:06:34,638 --> 00:06:36,516
+then one page in ten is slow.
+
+120
+00:06:36,896 --> 00:06:40,808
+And the people who click the most meet the slow ones first.
+
+121
+00:06:40,808 --> 00:06:42,997
+So promise a p99, not an average.
+
+122
+00:06:44,400 --> 00:06:48,204
+And now, where Rust didn't help. The embedding model,
+
+123
+00:06:48,204 --> 00:06:52,080
+on the graphics chip: Python was almost twice as fast.
+
+124
+00:06:52,080 --> 00:06:55,022
+On the processor, three times. And there,
+
+125
+00:06:55,022 --> 00:06:58,970
+ours even used more memory. 3.5 gigabytes, against 1.5.
+
+126
+00:06:59,350 --> 00:07:02,015
+Why? The heavy work isn't in Python at all.
+
+127
+00:07:02,015 --> 00:07:04,928
+It's in tuned kernels, written over many years.
+
+128
+00:07:04,928 --> 00:07:06,539
+We used a younger library.
+
+129
+00:07:06,919 --> 00:07:09,176
+So the rule. Find where the time goes,
+
+130
+00:07:09,176 --> 00:07:12,146
+first. If it's in a library that's already native,
+
+131
+00:07:12,146 --> 00:07:14,344
+changing the language brings nothing.
+
+132
+00:07:14,724 --> 00:07:17,554
+Rust pays off when the hot loop is your own.
+
+133
+00:07:17,554 --> 00:07:21,992
+Parsers, indexes, custom filters. Or when you want one small program,
+
+134
+00:07:21,992 --> 00:07:23,278
+that starts at once.
+
+135
+00:07:24,666 --> 00:07:26,804
+For a real team, what would I pick?
+
+136
+00:07:26,804 --> 00:07:29,551
+Python alone is fine for most things. Really.
+
+137
+00:07:29,931 --> 00:07:32,544
+All Rust is what we did here. You asked for it,
+
+138
+00:07:32,544 --> 00:07:35,990
+and it's great for learning, and for tools that must be small.
+
+139
+00:07:36,370 --> 00:07:39,301
+The mix is what most serious teams end up with.
+
+140
+00:07:39,301 --> 00:07:42,045
+Experiments in Python, the hot loop in Rust.
+
+141
+00:07:42,425 --> 00:07:46,009
+And buying is often right. Build only what makes you different.
+
+142
+00:07:46,389 --> 00:07:48,715
+For a company, I'd start with the mix.
+
+143
+00:07:48,715 --> 00:07:51,898
+Python around it, Rust for the parser and the index.
+
+144
+00:07:51,898 --> 00:07:53,429
+But only after measuring.
+
+145
+00:07:54,833 --> 00:07:57,106
+Check yourself. Why did you use Rust here?
+
+146
+00:07:57,106 --> 00:07:58,460
+Isn't it slower to write?
+
+147
+00:08:02,340 --> 00:08:06,698
+Yes, it is slower to write. I'd justify it by the hot path.
+
+148
+00:08:06,698 --> 00:08:11,648
+Parsing was twelve times faster, and a million documents fit in 586
+
+149
+00:08:11,648 --> 00:08:15,268
+megabytes. And the compiler rules out data races.
+
+150
+00:08:15,647 --> 00:08:20,362
+Then I'd say where it lost. Embedding ran at half the speed of the Python library.
+
+151
+00:08:20,742 --> 00:08:23,038
+And for a product, I'd start in Python,
+
+152
+00:08:23,038 --> 00:08:25,158
+measure, and move only the hot loop.
+
+153
+00:08:26,566 --> 00:08:28,855
+Check yourself. What does “unsafe” mean,
+
+154
+00:08:28,855 --> 00:08:30,342
+and when is it acceptable?
+
+155
+00:08:34,222 --> 00:08:37,551
+It marks code where the compiler can't check a promise.
+
+156
+00:08:37,551 --> 00:08:40,153
+Like raw pointers, or a memory-mapped file.
+
+157
+00:08:40,533 --> 00:08:43,755
+Keep such code small. Hide it behind a safe function,
+
+158
+00:08:43,755 --> 00:08:45,397
+and check the inputs first.
+
+159
+00:08:45,777 --> 00:08:48,259
+And test it against a simple, safe twin,
+
+160
+00:08:48,259 --> 00:08:51,238
+with random input. We do that for our SIMD code.
+
+161
+00:08:52,633 --> 00:08:55,314
+Remember. Fewer bytes, in order, on all cores.
+
+162
+00:08:55,314 --> 00:08:56,772
+And always measure first.
+
+163
+00:08:57,152 --> 00:09:01,504
+Next, we put everything together, and grow it to a hundred million documents.
+

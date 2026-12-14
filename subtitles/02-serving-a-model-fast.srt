@@ -1,0 +1,580 @@
+1
+00:00:00,600 --> 00:00:02,608
+You know what a model computes. Now,
+
+2
+00:00:02,608 --> 00:00:04,952
+how do you run it for many people at once?
+
+3
+00:00:05,332 --> 00:00:10,174
+It's where math meets hardware, and a few simple formulas explain almost everything.
+
+4
+00:00:10,554 --> 00:00:13,050
+Every number here was measured on this laptop.
+
+5
+00:00:14,466 --> 00:00:16,386
+Answering a prompt has two phases.
+
+6
+00:00:16,766 --> 00:00:20,658
+First, prefill. The model reads the whole prompt in one go.
+
+7
+00:00:20,658 --> 00:00:23,099
+All tokens are processed in parallel,
+
+8
+00:00:23,099 --> 00:00:25,342
+so this is limited by raw compute.
+
+9
+00:00:25,722 --> 00:00:28,586
+Then, decode. It writes one token per step.
+
+10
+00:00:28,586 --> 00:00:31,384
+Each step needs every weight in the model,
+
+11
+00:00:31,384 --> 00:00:35,846
+for just one new token. So decode is limited by how fast memory can
+
+12
+00:00:35,846 --> 00:00:37,178
+deliver the weights.
+
+13
+00:00:37,558 --> 00:00:41,231
+Two numbers describe this. Time to first token,
+
+14
+00:00:41,231 --> 00:00:45,686
+TTFT, is mostly prefill. Time per output token is decode.
+
+15
+00:00:47,100 --> 00:00:51,217
+Here's something surprising. You can predict decode speed with one division.
+
+16
+00:00:51,597 --> 00:00:56,994
+Our model in 4 bits is 2.1 GB. Each token has to read all of it once.
+
+17
+00:00:57,374 --> 00:01:02,398
+This laptop's memory can deliver about 300 GB per second.
+
+18
+00:01:02,398 --> 00:01:05,658
+So the ceiling is 300 divided by 2.1,
+
+19
+00:01:05,658 --> 00:01:08,126
+about 140 tokens per second.
+
+20
+00:01:08,506 --> 00:01:12,126
+We measured 10.6 ms per token, or 94 per second.
+
+21
+00:01:12,126 --> 00:01:15,973
+That's two thirds of the ceiling, which is healthy.
+
+22
+00:01:16,353 --> 00:01:21,521
+If someone tells you a 70B model writes 200 tokens per second for one user
+
+23
+00:01:21,521 --> 00:01:24,524
+on a laptop, you now know to ask questions.
+
+24
+00:01:25,933 --> 00:01:29,133
+Now the most important optimization, the KV cache.
+
+25
+00:01:29,513 --> 00:01:32,077
+To write token number one thousand,
+
+26
+00:01:32,077 --> 00:01:36,766
+attention needs the keys and values of all 999 tokens before it.
+
+27
+00:01:37,146 --> 00:01:39,887
+Those never change. A decoder only looks left.
+
+28
+00:01:39,887 --> 00:01:42,032
+So compute them once, and keep them.
+
+29
+00:01:42,412 --> 00:01:46,010
+Without the cache, every step would redo the whole text,
+
+30
+00:01:46,010 --> 00:01:50,573
+and writing n tokens would cost on the order of n squared token passes.
+
+31
+00:01:50,573 --> 00:01:52,950
+With it, each step handles one token.
+
+32
+00:01:53,330 --> 00:01:56,808
+The price is memory. And you can compute that price exactly.
+
+33
+00:01:58,200 --> 00:02:03,064
+Let's do it. For each token, each layer stores a key and a value. That's the 2.
+
+34
+00:02:03,444 --> 00:02:06,800
+Our model has 36 layers, 8 key-value heads,
+
+35
+00:02:06,800 --> 00:02:10,313
+128 numbers per head, and 2 bytes per number.
+
+36
+00:02:10,693 --> 00:02:15,301
+Multiply. 147 thousand bytes for every single token.
+
+37
+00:02:15,681 --> 00:02:19,121
+Check it against the server's own log.
+
+38
+00:02:19,121 --> 00:02:23,195
+It said 8.83 GB of cache holds 59,840 tokens.
+
+39
+00:02:23,195 --> 00:02:26,998
+Divide, and you get the same 147 thousand.
+
+40
+00:02:26,998 --> 00:02:30,166
+I love it when math and logs agree.
+
+41
+00:02:30,546 --> 00:02:35,075
+So one full conversation of 8,192 tokens takes 1.2 GB.
+
+42
+00:02:35,075 --> 00:02:38,597
+That's more than half of the model itself.
+
+43
+00:02:38,597 --> 00:02:42,706
+In serving, the cache decides how many users fit.
+
+44
+00:02:44,100 --> 00:02:48,178
+Why only 8 key-value heads, when the model has 32 query heads?
+
+45
+00:02:48,178 --> 00:02:51,993
+Because four query heads share one set of keys and values.
+
+46
+00:02:52,373 --> 00:02:56,523
+That's grouped-query attention. It makes the cache four times smaller,
+
+47
+00:02:56,523 --> 00:03:00,970
+with little loss. Say this when someone asks how modern models save memory.
+
+48
+00:03:02,366 --> 00:03:05,003
+Now many users. Each conversation grows,
+
+49
+00:03:05,003 --> 00:03:07,376
+and nobody knows how long it'll get.
+
+50
+00:03:07,376 --> 00:03:10,408
+Old servers reserved the maximum for everyone,
+
+51
+00:03:10,408 --> 00:03:12,649
+and most of that memory sat empty.
+
+52
+00:03:13,029 --> 00:03:16,514
+vLLM borrowed an idea from operating systems.
+
+53
+00:03:16,514 --> 00:03:19,302
+It cuts the cache into small blocks,
+
+54
+00:03:19,302 --> 00:03:23,253
+here 16 tokens each, and hands them out one by one.
+
+55
+00:03:23,253 --> 00:03:25,189
+One color is one request.
+
+56
+00:03:25,569 --> 00:03:28,521
+Watch. Prompts arrive, and fill blocks quickly.
+
+57
+00:03:28,521 --> 00:03:33,484
+That's prefill. Then each request adds a block only now and then, as it writes.
+
+58
+00:03:33,864 --> 00:03:37,294
+The orange request finishes. Its blocks are free at once,
+
+59
+00:03:37,294 --> 00:03:40,184
+and a new request, in pink, moves into the gaps.
+
+60
+00:03:40,184 --> 00:03:42,651
+They don't need to be next to each other.
+
+61
+00:03:42,651 --> 00:03:45,661
+A small table remembers which block belongs where.
+
+62
+00:03:46,041 --> 00:03:49,882
+This is called paged attention. Almost no memory is wasted,
+
+63
+00:03:49,882 --> 00:03:52,356
+so more requests fit at the same time.
+
+64
+00:03:53,766 --> 00:03:56,220
+The second idea is continuous batching.
+
+65
+00:03:56,600 --> 00:04:00,814
+The graphics chip is fastest when it works on many requests together.
+
+66
+00:04:00,814 --> 00:04:03,868
+In a simple batch, everyone waits for the slowest.
+
+67
+00:04:03,868 --> 00:04:06,861
+Short answers finish, and their seat stays empty.
+
+68
+00:04:07,241 --> 00:04:11,646
+With continuous batching, the server looks again after every single step.
+
+69
+00:04:11,646 --> 00:04:15,689
+When one request finishes, the next one takes its seat immediately.
+
+70
+00:04:16,069 --> 00:04:19,226
+Same chip, same model, much more work done per second.
+
+71
+00:04:20,633 --> 00:04:25,302
+Here's what we measured. Each prompt had about 890 tokens.
+
+72
+00:04:25,302 --> 00:04:28,281
+First, one request at a time. Then 4,
+
+73
+00:04:28,281 --> 00:04:29,892
+16, and 32 together.
+
+74
+00:04:30,272 --> 00:04:35,264
+Output tokens per second went from 42 to 67 in vLLM.
+
+75
+00:04:35,264 --> 00:04:39,680
+Llama C++, another popular server, reached 58.
+
+76
+00:04:40,060 --> 00:04:42,916
+But look at the wait. With one request,
+
+77
+00:04:42,916 --> 00:04:45,552
+the typical answer took 1.5 seconds.
+
+78
+00:04:45,552 --> 00:04:47,676
+With 32 together, 31 seconds.
+
+79
+00:04:48,056 --> 00:04:51,717
+That's the trade. More requests at once give more total work,
+
+80
+00:04:51,717 --> 00:04:56,099
+and a longer wait for each person. Pick the highest load that still meets
+
+81
+00:04:56,099 --> 00:04:57,719
+your promised waiting time.
+
+82
+00:04:58,100 --> 00:05:00,389
+A laptop chip gains 60 percent here.
+
+83
+00:05:00,389 --> 00:05:03,125
+A server chip has far more compute to fill,
+
+84
+00:05:03,125 --> 00:05:05,033
+so it usually gains much more.
+
+85
+00:05:06,433 --> 00:05:09,377
+The third idea is free speed. Prefix caching.
+
+86
+00:05:09,757 --> 00:05:12,159
+Many prompts start with the same text.
+
+87
+00:05:12,159 --> 00:05:14,940
+The same instructions, or the same document.
+
+88
+00:05:14,940 --> 00:05:20,061
+The keys and values for that shared start are already in the cache. So skip them.
+
+89
+00:05:20,441 --> 00:05:25,329
+We sent a prompt of 4,000 words. The first token took 8.8 seconds.
+
+90
+00:05:25,329 --> 00:05:28,292
+We sent it again. One tenth of a second.
+
+91
+00:05:28,672 --> 00:05:31,104
+It works only from the very first token,
+
+92
+00:05:31,104 --> 00:05:34,509
+up to the first difference. So put the fixed part first,
+
+93
+00:05:34,509 --> 00:05:38,584
+and the part that changes last. If you put today's date at the top,
+
+94
+00:05:38,584 --> 00:05:40,469
+you throw the whole cache away.
+
+95
+00:05:41,866 --> 00:05:44,661
+Fourth, smaller weights. This is quantization.
+
+96
+00:05:45,041 --> 00:05:49,847
+Weights are trained in 16 bits. Four billion of them would take 8 GB.
+
+97
+00:05:49,847 --> 00:05:54,236
+We run them in 4 bits, so each weight is one of only 16 levels.
+
+98
+00:05:54,616 --> 00:05:57,042
+The trick is to do it in small groups.
+
+99
+00:05:57,042 --> 00:05:59,914
+Every 64 weights share a scale and an offset.
+
+100
+00:05:59,914 --> 00:06:03,298
+Store the level, then multiply back when you need it.
+
+101
+00:06:03,678 --> 00:06:07,095
+With the scales included, the model takes 2.1 GB.
+
+102
+00:06:07,095 --> 00:06:12,185
+Remember the division from before. Four times smaller also means close to
+
+103
+00:06:12,185 --> 00:06:14,068
+four times faster decoding.
+
+104
+00:06:14,448 --> 00:06:18,019
+The cost is some accuracy. Four bits usually loses a little,
+
+105
+00:06:18,019 --> 00:06:20,698
+and you should measure that on your own task.
+
+106
+00:06:22,100 --> 00:06:24,980
+How did I choose? A cloud API is the easiest.
+
+107
+00:06:24,980 --> 00:06:30,164
+But you asked for local, and these experiments needed tens of thousands of calls.
+
+108
+00:06:30,544 --> 00:06:34,192
+Llama C++ is simple, and it's excellent for one user.
+
+109
+00:06:34,572 --> 00:06:37,449
+vLLM is built for many requests at once,
+
+110
+00:06:37,449 --> 00:06:40,182
+and our experiments send many at once.
+
+111
+00:06:40,562 --> 00:06:44,849
+So, vLLM. It also speaks the same API as the big providers.
+
+112
+00:06:44,849 --> 00:06:50,226
+Our Rust client would work against a cloud server by changing one address.
+
+113
+00:06:51,633 --> 00:06:56,049
+The client matters too. This is our Rust code that sends thousands of prompts.
+
+114
+00:06:56,429 --> 00:06:59,030
+It turns the list into a stream of requests,
+
+115
+00:06:59,030 --> 00:07:01,453
+and keeps at most a fixed number running.
+
+116
+00:07:01,453 --> 00:07:04,645
+When one returns, the next starts. Without this limit,
+
+117
+00:07:04,645 --> 00:07:07,778
+you'd overload the server, or run out of connections.
+
+118
+00:07:08,158 --> 00:07:11,442
+Results come back in any order, so each carries its index,
+
+119
+00:07:11,442 --> 00:07:12,745
+and we sort at the end.
+
+120
+00:07:13,125 --> 00:07:15,908
+And look at the comment. If one request fails,
+
+121
+00:07:15,908 --> 00:07:19,116
+the whole run fails. If we silently dropped failures,
+
+122
+00:07:19,116 --> 00:07:23,473
+hard questions could vanish, and the score would look better than it is.
+
+123
+00:07:23,473 --> 00:07:25,712
+That was a decision, not an accident.
+
+124
+00:07:27,100 --> 00:07:32,603
+Check yourself. How much memory do you need to serve a 70B model in 4 bits
+
+125
+00:07:32,603 --> 00:07:35,206
+to 20 users with 8,000 tokens each?
+
+126
+00:07:39,086 --> 00:07:43,528
+Start with the weights. 70 billion times half a byte is 35 GB,
+
+127
+00:07:43,528 --> 00:07:44,889
+plus some overhead.
+
+128
+00:07:45,269 --> 00:07:49,608
+Then the cache. Take Llama 70B as the example.
+
+129
+00:07:49,608 --> 00:07:54,041
+80 layers, 8 key-value heads, 128 numbers each.
+
+130
+00:07:54,041 --> 00:07:56,682
+That gives 328 KB per token.
+
+131
+00:07:57,062 --> 00:08:00,871
+Twenty users times 8,000 tokens is 52 GB.
+
+132
+00:08:00,871 --> 00:08:07,004
+So about 90 GB in total. Two cards with 48 GB each would be tight.
+
+133
+00:08:07,384 --> 00:08:10,313
+Then show judgment. Offer a shorter context,
+
+134
+00:08:10,313 --> 00:08:12,909
+an 8-bit cache, or fewer users at once.
+
+135
+00:08:14,300 --> 00:08:16,654
+Check yourself. The first token is slow.
+
+136
+00:08:16,654 --> 00:08:17,713
+What do you check?
+
+137
+00:08:21,593 --> 00:08:24,557
+First, the prompt length. Prefill grows with it.
+
+138
+00:08:24,557 --> 00:08:26,286
+Send fewer, better passages.
+
+139
+00:08:26,666 --> 00:08:30,604
+Second, the prefix cache. Is the fixed text really at the start,
+
+140
+00:08:30,604 --> 00:08:32,512
+and exactly the same each time?
+
+141
+00:08:32,892 --> 00:08:36,779
+Third, the queue. If requests are waiting for free cache blocks,
+
+142
+00:08:36,779 --> 00:08:39,270
+the model isn't slow. The server is full.
+
+143
+00:08:40,666 --> 00:08:44,163
+Remember three things. Prefill is limited by compute.
+
+144
+00:08:44,163 --> 00:08:49,178
+Decode is limited by memory speed. And the cache decides how many users fit.
+
+145
+00:08:49,558 --> 00:08:51,948
+Next, we turn meaning into geometry.
+

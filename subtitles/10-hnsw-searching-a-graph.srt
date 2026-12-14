@@ -1,0 +1,572 @@
+1
+00:00:00,600 --> 00:00:03,506
+You have a million vectors, and one question.
+
+2
+00:00:03,506 --> 00:00:05,250
+Find the ten closest. Fast.
+
+3
+00:00:05,630 --> 00:00:09,225
+The answer almost everyone uses is called HNSW.
+
+4
+00:00:09,225 --> 00:00:12,438
+Hierarchical navigable small world graphs.
+
+5
+00:00:12,438 --> 00:00:15,038
+The name is scary, the idea isn't.
+
+6
+00:00:15,418 --> 00:00:17,978
+After this lesson, you can draw it, and write it.
+
+7
+00:00:19,366 --> 00:00:23,960
+Start with the honest baseline. Compare the question with every vector.
+
+8
+00:00:23,960 --> 00:00:29,201
+With 8-bit vectors and SIMD, one core checks about 13 million vectors per second.
+
+9
+00:00:29,581 --> 00:00:33,487
+So for a million documents, we measured 77 milliseconds.
+
+10
+00:00:33,487 --> 00:00:36,068
+That's exact, it's ten lines of code,
+
+11
+00:00:36,068 --> 00:00:37,602
+and it needs no index.
+
+12
+00:00:37,982 --> 00:00:40,960
+Remember that. Under a hundred thousand documents,
+
+13
+00:00:40,960 --> 00:00:45,428
+a scan takes a few milliseconds. You may not need a vector database at all.
+
+14
+00:00:45,808 --> 00:00:47,923
+But for a hundred million documents,
+
+15
+00:00:47,923 --> 00:00:50,685
+it's nearly eight seconds of work per question.
+
+16
+00:00:50,685 --> 00:00:53,153
+That's when you give up a little accuracy,
+
+17
+00:00:53,153 --> 00:00:55,269
+and search hundreds of times faster.
+
+18
+00:00:55,269 --> 00:00:58,266
+This is called approximate nearest neighbor search.
+
+19
+00:00:59,666 --> 00:01:02,766
+Here's the idea. Every grey ball is a document.
+
+20
+00:01:02,766 --> 00:01:05,536
+Connect each one to its closest neighbors.
+
+21
+00:01:05,536 --> 00:01:06,856
+Now we have a graph.
+
+22
+00:01:07,235 --> 00:01:10,147
+To search, start somewhere. Look at the neighbors.
+
+23
+00:01:10,147 --> 00:01:12,883
+Move to the one that's closest to the question.
+
+24
+00:01:12,883 --> 00:01:14,979
+Repeat, until no neighbor is closer.
+
+25
+00:01:15,360 --> 00:01:18,797
+It's like asking for directions. Nobody knows the whole city.
+
+26
+00:01:18,797 --> 00:01:22,912
+But everyone knows somebody who lives a bit closer to where you're going.
+
+27
+00:01:24,300 --> 00:01:26,507
+One problem. With only short links,
+
+28
+00:01:26,507 --> 00:01:30,039
+crossing the map takes many steps. So add layers on top,
+
+29
+00:01:30,039 --> 00:01:32,310
+with fewer points, and longer links.
+
+30
+00:01:32,310 --> 00:01:34,454
+Like motorways above city streets.
+
+31
+00:01:34,834 --> 00:01:37,866
+Who gets into the upper layers? Chance.
+
+32
+00:01:37,866 --> 00:01:42,918
+Every document throws a die. One in sixteen goes up to layer one.
+
+33
+00:01:42,918 --> 00:01:46,416
+One in sixteen of those goes up to layer two.
+
+34
+00:01:46,416 --> 00:01:49,447
+For a million documents, that's 62,500,
+
+35
+00:01:49,447 --> 00:01:51,624
+then about 3,900, and so on.
+
+36
+00:01:52,003 --> 00:01:55,745
+The question arrives at the top. Take the closest point there.
+
+37
+00:01:55,745 --> 00:01:58,884
+Go down one layer, and continue from the same place.
+
+38
+00:01:58,884 --> 00:02:01,539
+Each layer brings us closer, in a few steps.
+
+39
+00:02:01,920 --> 00:02:04,763
+That's why the search time grows very slowly.
+
+40
+00:02:04,763 --> 00:02:08,490
+A hundred times more documents needs only a few more steps.
+
+41
+00:02:09,900 --> 00:02:12,332
+On the ground floor, we change the method.
+
+42
+00:02:12,332 --> 00:02:16,269
+Greedy walking can get stuck. You reach a point where no neighbor is
+
+43
+00:02:16,269 --> 00:02:19,222
+closer, but the best one is just around the corner.
+
+44
+00:02:19,602 --> 00:02:23,770
+So don't keep one point. Keep a list of the best ones found so far.
+
+45
+00:02:23,770 --> 00:02:28,374
+Its length is called ef. Always expand the best point you haven't expanded
+
+46
+00:02:28,374 --> 00:02:32,232
+yet. Look at its neighbors, and add the good ones to the list.
+
+47
+00:02:32,612 --> 00:02:36,918
+When do you stop? When the best unexpanded point is worse than the worst
+
+48
+00:02:36,918 --> 00:02:39,310
+in your list. Nothing promising is left.
+
+49
+00:02:39,690 --> 00:02:42,933
+In this toy example, we looked at 21 of 90 points,
+
+50
+00:02:42,933 --> 00:02:44,490
+and found the five best.
+
+51
+00:02:45,900 --> 00:02:49,533
+And this is all of it, in code. Two priority queues.
+
+52
+00:02:49,533 --> 00:02:55,542
+Top holds the best ef results. C holds the points we still want to expand, best first.
+
+53
+00:02:55,922 --> 00:02:59,358
+Pop the best candidate. If it's worse than the worst result,
+
+54
+00:02:59,358 --> 00:03:01,362
+stop. That's the rule you just saw.
+
+55
+00:03:01,742 --> 00:03:05,027
+Otherwise, look at each neighbor. Skip it if we've seen it.
+
+56
+00:03:05,027 --> 00:03:07,476
+Compute the similarity. If it's good enough,
+
+57
+00:03:07,476 --> 00:03:08,868
+it goes into both queues.
+
+58
+00:03:09,248 --> 00:03:11,835
+These twenty lines, and the stop rule,
+
+59
+00:03:11,835 --> 00:03:16,330
+are the heart of HNSW. Everything else is there to make them fast.
+
+60
+00:03:17,733 --> 00:03:21,500
+How do we remember who we've seen? A hash set is the first idea.
+
+61
+00:03:21,500 --> 00:03:24,090
+But we'd fill and clear it for every search.
+
+62
+00:03:24,470 --> 00:03:27,719
+Here's a nicer trick. Keep one number per document.
+
+63
+00:03:27,719 --> 00:03:31,032
+And a counter, which goes up by one for each search.
+
+64
+00:03:31,032 --> 00:03:33,708
+Seen means, your number equals my counter.
+
+65
+00:03:34,088 --> 00:03:37,211
+To clear a million marks, add one to the counter.
+
+66
+00:03:37,211 --> 00:03:39,634
+One instruction. No memory is touched.
+
+67
+00:03:40,014 --> 00:03:42,968
+This is called epoch marking. It's a small thing.
+
+68
+00:03:42,968 --> 00:03:45,501
+But it runs thousands of times per second,
+
+69
+00:03:45,501 --> 00:03:46,948
+and small things add up.
+
+70
+00:03:48,333 --> 00:03:52,001
+Now, building the graph. Insert documents one at a time.
+
+71
+00:03:52,001 --> 00:03:56,782
+To insert, search for it. The closest ones you find become its neighbors.
+
+72
+00:03:56,782 --> 00:03:59,533
+The search algorithm builds its own index.
+
+73
+00:03:59,913 --> 00:04:03,510
+But which neighbors exactly? If you just take the closest 16,
+
+74
+00:04:03,510 --> 00:04:05,633
+they may all sit in the same corner.
+
+75
+00:04:05,633 --> 00:04:09,172
+Then there's no way out, and parts of the graph are cut off.
+
+76
+00:04:09,552 --> 00:04:12,536
+So use a diversity rule. Go through candidates,
+
+77
+00:04:12,536 --> 00:04:17,172
+closest first. Accept one only if it's closer to the new document than to
+
+78
+00:04:17,172 --> 00:04:20,347
+any neighbor you already accepted. In other words,
+
+79
+00:04:20,347 --> 00:04:23,205
+don't take two that stand next to each other.
+
+80
+00:04:23,585 --> 00:04:25,560
+That gives links in all directions.
+
+81
+00:04:25,560 --> 00:04:28,833
+If there's still room, fill up with the closest ones left.
+
+82
+00:04:30,233 --> 00:04:33,369
+Three numbers control everything. Know them by heart.
+
+83
+00:04:33,749 --> 00:04:36,651
+M is the number of links. We use 16,
+
+84
+00:04:36,651 --> 00:04:39,794
+and 32 on the ground floor. More links,
+
+85
+00:04:39,794 --> 00:04:43,502
+better recall, more memory. A link is 4 bytes,
+
+86
+00:04:43,502 --> 00:04:47,936
+so 128 bytes per document. 134 megabytes for a million.
+
+87
+00:04:48,316 --> 00:04:52,452
+ef construction is the length of the list while building.
+
+88
+00:04:52,452 --> 00:04:55,354
+We use 120. Higher means a better graph,
+
+89
+00:04:55,354 --> 00:04:58,329
+and a slower build. Ours took 13 seconds,
+
+90
+00:04:58,329 --> 00:04:59,345
+on 14 threads.
+
+91
+00:04:59,725 --> 00:05:03,194
+And ef search, the list while searching.
+
+92
+00:05:03,194 --> 00:05:06,836
+That's the one you can change at any time.
+
+93
+00:05:06,836 --> 00:05:11,346
+With 100, our recall is 0.948, in 0.13 milliseconds.
+
+94
+00:05:11,346 --> 00:05:15,682
+With 1,000, it's 0.983, in almost one millisecond.
+
+95
+00:05:16,062 --> 00:05:18,807
+Recall costs time. There's no right answer,
+
+96
+00:05:18,807 --> 00:05:21,360
+only a choice. Pick the recall you need,
+
+97
+00:05:21,360 --> 00:05:23,977
+and then the smallest ef that reaches it.
+
+98
+00:05:25,366 --> 00:05:30,194
+How much memory does it all take? Let's do it for a million documents,
+
+99
+00:05:30,194 --> 00:05:33,366
+with 384 numbers each. You can do it on paper.
+
+100
+00:05:33,746 --> 00:05:37,014
+The vectors, 8-bit: 384 bytes each.
+
+101
+00:05:37,014 --> 00:05:41,309
+384 megabytes. The graph: 32 links of 4 bytes,
+
+102
+00:05:41,309 --> 00:05:44,578
+plus a little for the upper layers.
+
+103
+00:05:44,578 --> 00:05:45,885
+134 megabytes.
+
+104
+00:05:46,265 --> 00:05:49,647
+We also keep one-bit codes, 48 megabytes.
+
+105
+00:05:49,647 --> 00:05:53,359
+And permissions, 20. In total, 586 megabytes.
+
+106
+00:05:53,359 --> 00:05:54,926
+It fits in a phone.
+
+107
+00:05:55,306 --> 00:05:59,350
+With normal floats, the vectors alone would be 1.5 gigabytes.
+
+108
+00:05:59,350 --> 00:06:01,935
+So the vectors dominate, not the graph.
+
+109
+00:06:01,935 --> 00:06:04,586
+If you need to save memory, start there.
+
+110
+00:06:06,000 --> 00:06:08,364
+The scan is perfect for small collections.
+
+111
+00:06:08,364 --> 00:06:10,728
+And we'll use it again in the next lesson,
+
+112
+00:06:10,728 --> 00:06:12,080
+for a surprising reason.
+
+113
+00:06:12,460 --> 00:06:17,307
+IVF groups vectors into clusters, and searches only the closest clusters.
+
+114
+00:06:17,307 --> 00:06:21,292
+It's compact, and a good choice with very large collections.
+
+115
+00:06:21,672 --> 00:06:24,324
+HNSW gives high recall at high speed,
+
+116
+00:06:24,324 --> 00:06:26,833
+and you can add documents any time.
+
+117
+00:06:26,833 --> 00:06:29,629
+But deleting is awkward. You mark them,
+
+118
+00:06:29,629 --> 00:06:31,421
+and rebuild now and then.
+
+119
+00:06:31,801 --> 00:06:34,916
+Graphs on disk, like DiskANN, go to billions.
+
+120
+00:06:35,296 --> 00:06:38,618
+I chose HNSW for one million. It fits in memory,
+
+121
+00:06:38,618 --> 00:06:42,355
+and, because it's a graph, I can look inside the walk.
+
+122
+00:06:42,355 --> 00:06:44,362
+We need that for permissions.
+
+123
+00:06:45,766 --> 00:06:48,407
+Check yourself. How does HNSW work,
+
+124
+00:06:48,407 --> 00:06:49,841
+in a few sentences?
+
+125
+00:06:53,721 --> 00:06:56,265
+Connect each vector to its nearest neighbors.
+
+126
+00:06:56,265 --> 00:06:57,113
+That's a graph.
+
+127
+00:06:57,493 --> 00:07:01,048
+Give a few of them, by chance, a place in sparse upper layers,
+
+128
+00:07:01,048 --> 00:07:02,080
+with longer jumps.
+
+129
+00:07:02,460 --> 00:07:06,160
+Search starts at the top, walks greedily toward the question,
+
+130
+00:07:06,160 --> 00:07:10,587
+goes down, and on the bottom layer it keeps a list of the best ef points.
+
+131
+00:07:10,967 --> 00:07:15,358
+It stops when the best candidate is worse than the worst in the list.
+
+132
+00:07:15,358 --> 00:07:18,285
+M sets the memory. ef trades recall for speed.
+
+133
+00:07:19,700 --> 00:07:23,476
+Check yourself. Your recall dropped after a month of updates. Why?
+
+134
+00:07:27,356 --> 00:07:31,452
+First suspect, deletes. Deleted documents are often only marked,
+
+135
+00:07:31,452 --> 00:07:33,820
+so the walk wastes its steps on them.
+
+136
+00:07:34,200 --> 00:07:36,253
+Second, the data changed. Or worse,
+
+137
+00:07:36,253 --> 00:07:38,482
+somebody switched the embedding model,
+
+138
+00:07:38,482 --> 00:07:40,770
+and now two kinds of vectors are mixed.
+
+139
+00:07:41,150 --> 00:07:44,515
+To catch it, take 200 real questions every night,
+
+140
+00:07:44,515 --> 00:07:49,940
+compare with an exact scan, and raise an alarm when recall falls. Then rebuild.
+
+141
+00:07:51,333 --> 00:07:53,525
+Remember. Walk toward the question.
+
+142
+00:07:53,525 --> 00:07:57,157
+Keep the best ef points. Stop when nothing better is left.
+
+143
+00:07:57,537 --> 00:08:00,844
+Next, what happens when people aren't allowed to see everything.
+
